@@ -1,0 +1,356 @@
+import crypto from 'node:crypto';
+import { aiAnalysisOutputSchema } from '../schemas/briefSchemas.js';
+
+const VAGUE_AUDIENCE_TERMS = [
+  'everyone',
+  'anyone',
+  'everybody',
+  'general public',
+  'the general public',
+  'whole world',
+  'the whole world',
+  'all users',
+  'all people',
+  'people',
+  'customers',
+  'users',
+  'consumers',
+  'young people',
+  'youth',
+  'adults',
+  'businesses',
+  'companies',
+];
+
+export class ValidationGateError extends Error {
+  constructor(code, message, statusCode = 502, details = undefined) {
+    super(message);
+    this.name = 'ValidationGateError';
+    this.code = code;
+    this.statusCode = statusCode;
+    this.details = details;
+  }
+}
+
+/**
+ * Strips optional markdown code fences around JSON output from an LLM.
+ */
+export function stripMarkdownFences(rawText) {
+  if (typeof rawText !== 'string') return '';
+  const trimmed = rawText.trim();
+  const fenceMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fenceMatch ? fenceMatch[1].trim() : trimmed;
+}
+
+/**
+ * Detects whether a targetAudience string is overly broad or underspecified.
+ */
+export function isVagueTargetAudience(targetAudience) {
+  if (!targetAudience || typeof targetAudience !== 'string') return false;
+  const normalized = targetAudience.trim().toLowerCase().replace(/[.,!?;:]+$/g, '');
+  if (!normalized) return false;
+
+  if (VAGUE_AUDIENCE_TERMS.includes(normalized)) {
+    return true;
+  }
+
+  // Short generic phrases (<= 3 words) containing a broad audience noun without domain/role detail
+  const words = normalized.split(/\s+/);
+  if (words.length <= 3) {
+    const hasGenericCore = VAGUE_AUDIENCE_TERMS.some((term) => normalized.includes(term));
+    const hasSpecificQualifier =
+      /\b(b2b|b2c|saas|enterprise|clinic|patient|student|teacher|developer|admin|freelance|ecommerce|retail|age\s*\d+|\d+-\d+)\b/i.test(
+        normalized
+      );
+    if (hasGenericCore && !hasSpecificQualifier) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function findDuplicates(items, selector) {
+  const seen = new Set();
+  for (const item of items) {
+    const key = selector(item).trim().toLowerCase();
+    if (seen.has(key)) {
+      return key;
+    }
+    seen.add(key);
+  }
+  return null;
+}
+
+/**
+ * Extracts specific currency or date-like tokens from text to detect unconfirmed leaks.
+ */
+function extractSpecificTokens(text) {
+  if (!text || typeof text !== 'string') return [];
+  const matches = text.match(/(\$[\d,.]+|\b\d{4}\b|\bQ[1-4]\b|\b\d+\s*(?:weeks?|months?|days?)\b)/gi);
+  return matches ? matches.map((m) => m.toLowerCase()) : [];
+}
+
+/**
+ * Validates raw AI text against all grounding, schema, reference, and duplicate gates,
+ * then assembles the backend-owned Complete Stored Brief.
+ */
+export function validateAndAssembleBrief({
+  rawAiText,
+  originalRequest,
+  intakeContext,
+  clientLabel = null,
+}) {
+  // 1. JSON Parse Gate
+  let parsed;
+  try {
+    parsed = JSON.parse(stripMarkdownFences(rawAiText));
+  } catch {
+    throw new ValidationGateError(
+      'AI_MALFORMED_JSON',
+      'AI response was not valid JSON.',
+      502
+    );
+  }
+
+  // 2. Strict Schema Gate
+  const schemaResult = aiAnalysisOutputSchema.safeParse(parsed);
+  if (!schemaResult.success) {
+    throw new ValidationGateError(
+      'AI_INCOMPLETE_SCHEMA',
+      'AI response failed strict schema validation.',
+      502,
+      schemaResult.error.flatten()
+    );
+  }
+
+  const ai = schemaResult.data;
+
+  // 3. Exact Source-Evidence Gate (never silently alter quotes)
+  for (const item of ai.findings.confirmed) {
+    if (!originalRequest.includes(item.sourceQuote)) {
+      throw new ValidationGateError(
+        'AI_UNSUPPORTED_QUOTE',
+        'A confirmed finding referenced a sourceQuote not found verbatim in originalRequest.',
+        502,
+        { sourceQuote: item.sourceQuote }
+      );
+    }
+  }
+
+  for (const item of ai.findings.unclear) {
+    if (!originalRequest.includes(item.sourceQuote)) {
+      throw new ValidationGateError(
+        'AI_UNSUPPORTED_QUOTE',
+        'An unclear finding referenced a sourceQuote not found verbatim in originalRequest.',
+        502,
+        { sourceQuote: item.sourceQuote }
+      );
+    }
+  }
+
+  // 4. Reference Bounds Gate
+  for (const q of ai.clarificationQuestions) {
+    if (q.target.kind === 'unclear' && q.target.index >= ai.findings.unclear.length) {
+      throw new ValidationGateError(
+        'AI_INVALID_REFERENCE',
+        'Clarification question references an out-of-bounds unclear finding index.',
+        502
+      );
+    }
+    if (q.target.kind === 'missing' && q.target.index >= ai.findings.missing.length) {
+      throw new ValidationGateError(
+        'AI_INVALID_REFERENCE',
+        'Clarification question references an out-of-bounds missing finding index.',
+        502
+      );
+    }
+  }
+
+  for (const d of ai.editableBrief.deliverables) {
+    if (d.sourceConfirmedIndex >= ai.findings.confirmed.length) {
+      throw new ValidationGateError(
+        'AI_INVALID_REFERENCE',
+        'Deliverable references an out-of-bounds confirmed finding index.',
+        502
+      );
+    }
+  }
+
+  // 5. Duplicate Detection Gate
+  const dupConfirmed = findDuplicates(ai.findings.confirmed, (x) => x.statement);
+  const dupUnclear = findDuplicates(ai.findings.unclear, (x) => x.statement);
+  const dupMissing = findDuplicates(ai.findings.missing, (x) => x.topic);
+  const dupQuestion = findDuplicates(ai.clarificationQuestions, (x) => x.question);
+
+  if (dupConfirmed || dupUnclear || dupMissing || dupQuestion) {
+    throw new ValidationGateError(
+      'AI_DUPLICATE_CONTENT',
+      'AI response contained duplicate findings or clarification questions.',
+      502
+    );
+  }
+
+  // 6. Grounding of title, summary, and deliverables
+  if (ai.findings.confirmed.length === 0 && ai.editableBrief.deliverables.length > 0) {
+    throw new ValidationGateError(
+      'AI_UNGROUNDED_DELIVERABLE',
+      'Deliverables cannot be generated when there are no confirmed requirements.',
+      502
+    );
+  }
+
+  const confirmedQuotesText = ai.findings.confirmed
+    .map((c) => `${c.sourceQuote} ${c.statement}`)
+    .join(' ')
+    .toLowerCase();
+
+  const contextTokens = [
+    ...extractSpecificTokens(intakeContext.budget),
+    ...extractSpecificTokens(intakeContext.deadline),
+  ];
+
+  const briefText = `${ai.editableBrief.title} ${ai.editableBrief.summary}`.toLowerCase();
+  for (const token of contextTokens) {
+    if (briefText.includes(token) && !confirmedQuotesText.includes(token)) {
+      throw new ValidationGateError(
+        'AI_UNGROUNDED_SUMMARY',
+        'Brief title or summary introduced unconfirmed budget or deadline details from intakeContext.',
+        502,
+        { token }
+      );
+    }
+  }
+
+  // 7. Assign backend-owned IDs and resolve references
+  const now = new Date().toISOString();
+  const confirmed = ai.findings.confirmed.map((item, idx) => ({
+    id: `c${idx + 1}`,
+    statement: item.statement,
+    sourceQuote: item.sourceQuote,
+  }));
+
+  const unclear = ai.findings.unclear.map((item, idx) => ({
+    id: `u${idx + 1}`,
+    statement: item.statement,
+    ambiguity: item.ambiguity,
+    sourceQuote: item.sourceQuote,
+  }));
+
+  const missing = ai.findings.missing.map((item, idx) => ({
+    id: `m${idx + 1}`,
+    topic: item.topic,
+    reason: item.reason,
+  }));
+
+  const clarificationQuestions = ai.clarificationQuestions.map((q, idx) => {
+    let target;
+    if (q.target.kind === 'unclear') {
+      target = { kind: 'unclear', findingId: unclear[q.target.index].id };
+    } else if (q.target.kind === 'missing') {
+      target = { kind: 'missing', findingId: missing[q.target.index].id };
+    } else {
+      target = { kind: 'context', field: q.target.field };
+    }
+
+    return {
+      id: `q${idx + 1}`,
+      priority: q.priority,
+      question: q.question,
+      rationale: q.rationale,
+      target,
+    };
+  });
+
+  // 8. Two-layer vague targetAudience fallback
+  const hasAudienceQuestion = clarificationQuestions.some(
+    (q) => q.target.kind === 'context' && q.target.field === 'targetAudience'
+  );
+  if (
+    isVagueTargetAudience(intakeContext.targetAudience) &&
+    !hasAudienceQuestion &&
+    clarificationQuestions.length < 12
+  ) {
+    clarificationQuestions.unshift({
+      id: `q${clarificationQuestions.length + 1}`,
+      priority: 'high',
+      question:
+        'Who are the specific primary users for this project (for example, their role, industry, or age group), and what main problem are they trying to solve?',
+      rationale:
+        'The stated target audience is too broad to make concrete design, onboarding, or feature decisions.',
+      target: { kind: 'context', field: 'targetAudience' },
+    });
+  }
+
+  const deliverables = ai.editableBrief.deliverables.map((d) => ({
+    id: crypto.randomUUID(),
+    title: d.title,
+    requirementStatus: 'confirmed',
+    completionStatus: 'not_started',
+    sourceType: 'original_request',
+    sourceId: confirmed[d.sourceConfirmedIndex].id,
+    notes: d.notes,
+  }));
+
+  return {
+    id: crypto.randomUUID(),
+    version: 1,
+    clientLabel,
+    createdAt: now,
+    updatedAt: now,
+    originalRequest,
+    intakeContext,
+    findings: {
+      confirmed,
+      unclear,
+      missing,
+    },
+    clarificationQuestions,
+    clarificationAnswers: [],
+    clarifiedFacts: [],
+    followUpQuestions: [],
+    editableBrief: {
+      title: ai.editableBrief.title,
+      summary: ai.editableBrief.summary,
+      manualEdits: {
+        title: false,
+        summary: false,
+      },
+      pendingSuggestions: null,
+      deliverables,
+    },
+    outcomeNotes: null,
+    outcomeVerifiedAt: null,
+  };
+}
+
+/**
+ * Validates deliverable updates on PATCH against confirmed original findings AND confirmed clarified facts.
+ */
+export function validateDeliverableSources(deliverables, existingBrief) {
+  const confirmedOriginalIds = new Set(
+    (existingBrief.findings?.confirmed ?? []).map((c) => c.id)
+  );
+  const confirmedClarifiedIds = new Set(
+    (existingBrief.clarifiedFacts ?? [])
+      .filter((f) => f.status === 'confirmed')
+      .map((f) => f.id)
+  );
+
+  for (const d of deliverables) {
+    if (d.sourceType === 'original_request' && !confirmedOriginalIds.has(d.sourceId)) {
+      throw new ValidationGateError(
+        'INVALID_DELIVERABLE_SOURCE',
+        `Deliverable "${d.title}" references an unconfirmed or unknown original finding (${d.sourceId}).`,
+        400
+      );
+    }
+    if (d.sourceType === 'client_clarification' && !confirmedClarifiedIds.has(d.sourceId)) {
+      throw new ValidationGateError(
+        'INVALID_DELIVERABLE_SOURCE',
+        `Deliverable "${d.title}" references an unconfirmed or unknown clarified fact (${d.sourceId}).`,
+        400
+      );
+    }
+  }
+}

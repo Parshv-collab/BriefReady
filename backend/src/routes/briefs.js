@@ -1,0 +1,277 @@
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import {
+  analyzeInputSchema,
+  clarificationsInputSchema,
+  intakeContextSchema,
+  patchBriefSchema,
+  uuidParamSchema,
+} from '../schemas/briefSchemas.js';
+import {
+  validateAndAssembleBrief,
+  validateDeliverableSources,
+} from '../validators/analysisValidator.js';
+import {
+  validateAndMergeClarificationResult,
+  validateClarificationAnswers,
+} from '../validators/clarificationValidator.js';
+import { requireWorkspaceToken } from '../utils/workspaceToken.js';
+
+export function createBriefsRouter({
+  repository,
+  analyzeWithAI,
+  processClarificationsWithAI,
+}) {
+  const router = Router();
+
+  const analyzeLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: 'RATE_LIMIT_EXCEEDED',
+      message: 'Too many analysis requests. Please wait a minute and try again.',
+    },
+  });
+
+  router.use(requireWorkspaceToken);
+
+  // POST /api/analyze
+  router.post('/analyze', analyzeLimiter, async (req, res, next) => {
+    try {
+      const parsedInput = analyzeInputSchema.safeParse(req.body);
+      if (!parsedInput.success) {
+        return res.status(400).json({
+          error: 'INVALID_INPUT',
+          message: 'Request validation failed.',
+          details: parsedInput.error.flatten(),
+        });
+      }
+
+      const normalizedContext = intakeContextSchema.parse(
+        parsedInput.data.intakeContext ?? {}
+      );
+
+      const rawAiText = await analyzeWithAI({
+        originalRequest: parsedInput.data.originalRequest,
+        intakeContext: normalizedContext,
+      });
+
+      const assembledBrief = validateAndAssembleBrief({
+        rawAiText,
+        originalRequest: parsedInput.data.originalRequest,
+        intakeContext: normalizedContext,
+        clientLabel: parsedInput.data.clientLabel ?? null,
+      });
+
+      const saved = await repository.createBrief(assembledBrief, req.ownerTokenHash);
+      return res.status(201).json(saved);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  // GET /api/briefs (workspace-scoped summary list)
+  router.get('/briefs', async (req, res, next) => {
+    try {
+      const briefs = await repository.listBriefsByOwner(req.ownerTokenHash);
+      return res.status(200).json({ briefs });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  // GET /api/briefs/:id
+  router.get('/briefs/:id', async (req, res, next) => {
+    try {
+      const idCheck = uuidParamSchema.safeParse(req.params.id);
+      if (!idCheck.success) {
+        return res.status(400).json({
+          error: 'INVALID_BRIEF_ID',
+          message: 'Brief ID must be a valid UUID.',
+        });
+      }
+
+      const brief = await repository.getBriefById(idCheck.data, req.ownerTokenHash);
+      if (!brief) {
+        return res.status(404).json({
+          error: 'BRIEF_NOT_FOUND',
+          message: 'Brief not found.',
+        });
+      }
+
+      return res.status(200).json(brief);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  // PATCH /api/briefs/:id (strictly editable brief fields & outcome notes only)
+  router.patch('/briefs/:id', async (req, res, next) => {
+    try {
+      const idCheck = uuidParamSchema.safeParse(req.params.id);
+      if (!idCheck.success) {
+        return res.status(400).json({
+          error: 'INVALID_BRIEF_ID',
+          message: 'Brief ID must be a valid UUID.',
+        });
+      }
+
+      const patchCheck = patchBriefSchema.safeParse(req.body);
+      if (!patchCheck.success) {
+        return res.status(400).json({
+          error: 'INVALID_PATCH_BODY',
+          message: 'Invalid or disallowed fields in update payload.',
+          details: patchCheck.error.flatten(),
+        });
+      }
+
+      const existing = await repository.getBriefById(idCheck.data, req.ownerTokenHash);
+      if (!existing) {
+        return res.status(404).json({
+          error: 'BRIEF_NOT_FOUND',
+          message: 'Brief not found.',
+        });
+      }
+
+      const patch = patchCheck.data;
+      const expectedVersion = patch.expectedVersion ?? existing.version;
+      if (patch.expectedVersion !== undefined && patch.expectedVersion !== existing.version) {
+        return res.status(409).json({
+          error: 'BRIEF_VERSION_CONFLICT',
+          message: 'Brief was modified by another request. Please refresh and try again.',
+        });
+      }
+
+      const existingManualEdits = existing.editableBrief?.manualEdits ?? {
+        title: false,
+        summary: false,
+      };
+      const nextManualEdits = {
+        title: patch.title !== undefined ? true : existingManualEdits.title,
+        summary: patch.summary !== undefined ? true : existingManualEdits.summary,
+      };
+
+      const nextEditableBrief = {
+        ...existing.editableBrief,
+        ...(patch.title !== undefined ? { title: patch.title } : {}),
+        ...(patch.summary !== undefined ? { summary: patch.summary } : {}),
+        manualEdits: nextManualEdits,
+        ...(patch.clearPendingSuggestions ? { pendingSuggestions: null } : {}),
+      };
+
+      if (patch.deliverables !== undefined) {
+        validateDeliverableSources(patch.deliverables, existing);
+        nextEditableBrief.deliverables = patch.deliverables;
+      }
+
+      const result = await repository.updateEditableBrief(
+        idCheck.data,
+        req.ownerTokenHash,
+        expectedVersion,
+        {
+          editableBrief: nextEditableBrief,
+          clientLabel: patch.clientLabel,
+          outcomeNotes: patch.outcomeNotes,
+          outcomeVerifiedAt: patch.outcomeVerifiedAt,
+          updatedAt: new Date().toISOString(),
+        }
+      );
+
+      if (result.conflict || !result.brief) {
+        return res.status(409).json({
+          error: 'BRIEF_VERSION_CONFLICT',
+          message: 'Brief was modified by another request. Please refresh and try again.',
+        });
+      }
+
+      return res.status(200).json(result.brief);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  // POST /api/briefs/:id/clarifications (adaptive follow-up & clarified-information layer)
+  router.post('/briefs/:id/clarifications', analyzeLimiter, async (req, res, next) => {
+    try {
+      const idCheck = uuidParamSchema.safeParse(req.params.id);
+      if (!idCheck.success) {
+        return res.status(400).json({
+          error: 'INVALID_BRIEF_ID',
+          message: 'Brief ID must be a valid UUID.',
+        });
+      }
+
+      const inputCheck = clarificationsInputSchema.safeParse(req.body);
+      if (!inputCheck.success) {
+        return res.status(400).json({
+          error: 'INVALID_CLARIFICATIONS_INPUT',
+          message: 'Clarification answers validation failed.',
+          details: inputCheck.error.flatten(),
+        });
+      }
+
+      const existing = await repository.getBriefById(idCheck.data, req.ownerTokenHash);
+      if (!existing) {
+        return res.status(404).json({
+          error: 'BRIEF_NOT_FOUND',
+          message: 'Brief not found.',
+        });
+      }
+
+      if (
+        inputCheck.data.expectedVersion !== undefined &&
+        inputCheck.data.expectedVersion !== existing.version
+      ) {
+        return res.status(409).json({
+          error: 'BRIEF_VERSION_CONFLICT',
+          message: 'Brief was modified by another request. Please refresh and try again.',
+        });
+      }
+
+      const expectedVersion = inputCheck.data.expectedVersion ?? existing.version;
+
+      const newAnswers = validateClarificationAnswers({
+        answers: inputCheck.data.answers,
+        existingBrief: existing,
+      });
+
+      const rawAiText = await processClarificationsWithAI({
+        originalRequest: existing.originalRequest,
+        intakeContext: existing.intakeContext,
+        findings: existing.findings,
+        clarificationQuestions: existing.clarificationQuestions,
+        existingFollowUpQuestions: existing.followUpQuestions ?? [],
+        existingClarifiedFacts: existing.clarifiedFacts ?? [],
+        newAnswers,
+      });
+
+      const mergedUpdate = validateAndMergeClarificationResult({
+        rawAiText,
+        newAnswers,
+        existingBrief: existing,
+      });
+
+      const result = await repository.saveClarificationUpdate(
+        idCheck.data,
+        req.ownerTokenHash,
+        expectedVersion,
+        mergedUpdate
+      );
+
+      if (result.conflict || !result.brief) {
+        return res.status(409).json({
+          error: 'BRIEF_VERSION_CONFLICT',
+          message: 'Brief was modified while processing clarifications. Please refresh and try again.',
+        });
+      }
+
+      return res.status(200).json(result.brief);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  return router;
+}

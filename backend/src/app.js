@@ -1,0 +1,86 @@
+import express from 'express';
+import cors from 'cors';
+import rateLimit from 'express-rate-limit';
+import { createBriefsRouter } from './routes/briefs.js';
+
+export function createApp({
+  repository,
+  analyzeWithAI,
+  processClarificationsWithAI,
+}) {
+  const app = express();
+  const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+
+  app.use(
+    cors({
+      origin: CLIENT_ORIGIN,
+    })
+  );
+  app.use(express.json({ limit: '32kb' }));
+
+  const generalLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: 'RATE_LIMIT_EXCEEDED',
+      message: 'Too many requests. Please slow down.',
+    },
+  });
+
+  app.use('/api', generalLimiter);
+
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({
+      status: 'ok',
+      service: 'briefready-backend',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.use(
+    '/api',
+    createBriefsRouter({
+      repository,
+      analyzeWithAI,
+      processClarificationsWithAI,
+    })
+  );
+
+  // Handle oversized JSON payloads cleanly
+  app.use((err, _req, res, next) => {
+    if (err?.type === 'entity.too.large') {
+      return res.status(413).json({
+        error: 'PAYLOAD_TOO_LARGE',
+        message: 'Request body exceeds the 32kb limit.',
+      });
+    }
+    if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+      return res.status(400).json({
+        error: 'MALFORMED_JSON',
+        message: 'Request body is not valid JSON.',
+      });
+    }
+    return next(err);
+  });
+
+  // Centralized error handler (never logs or exposes secrets/tokens/internal DB details)
+  app.use((err, _req, res, _next) => {
+    const statusCode = err.statusCode || 500;
+    const code = err.code || 'INTERNAL_SERVER_ERROR';
+    const isProdServerErr = statusCode >= 500 && process.env.NODE_ENV === 'production';
+    const response = {
+      error: code,
+      message: isProdServerErr
+        ? 'An internal server error occurred.'
+        : err.message || 'An unexpected error occurred.',
+    };
+    if (err.details && statusCode < 500) {
+      response.details = err.details;
+    }
+    res.status(statusCode).json(response);
+  });
+
+  return app;
+}
