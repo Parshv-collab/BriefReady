@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { aiAnalysisOutputSchema } from '../schemas/briefSchemas.js';
+import { segmentClientAnswer } from './interviewValidator.js';
 
 const VAGUE_AUDIENCE_TERMS = [
   'everyone',
@@ -127,27 +128,38 @@ export function validateAndAssembleBrief({
   const ai = schemaResult.data;
 
   // 3. Exact Source-Evidence Gate (never silently alter quotes)
-  for (const item of ai.findings.confirmed) {
-    if (!originalRequest.includes(item.sourceQuote)) {
-      throw new ValidationGateError(
-        'AI_UNSUPPORTED_QUOTE',
-        'A confirmed finding referenced a sourceQuote not found verbatim in originalRequest.',
-        502,
-        { sourceQuote: item.sourceQuote }
-      );
-    }
-  }
+  const requestClauses = segmentClientAnswer(originalRequest);
 
-  for (const item of ai.findings.unclear) {
-    if (!originalRequest.includes(item.sourceQuote)) {
+  const resolveFindingQuote = (item, label) => {
+    if (item.sourceQuote !== undefined && !originalRequest.includes(item.sourceQuote)) {
       throw new ValidationGateError(
         'AI_UNSUPPORTED_QUOTE',
-        'An unclear finding referenced a sourceQuote not found verbatim in originalRequest.',
+        `${label} referenced a sourceQuote not found verbatim in originalRequest.`,
         502,
         { sourceQuote: item.sourceQuote }
       );
     }
-  }
+
+    if (item.sourceClauseIndex !== undefined) {
+      if (item.sourceClauseIndex >= requestClauses.length) {
+        throw new ValidationGateError(
+          'AI_INVALID_REFERENCE',
+          `${label} referenced an out-of-bounds sourceClauseIndex.`,
+          502
+        );
+      }
+      return item.sourceQuote ?? requestClauses[item.sourceClauseIndex].text;
+    }
+
+    return item.sourceQuote;
+  };
+
+  const resolvedConfirmedQuotes = ai.findings.confirmed.map((item) =>
+    resolveFindingQuote(item, 'A confirmed finding')
+  );
+  const resolvedUnclearQuotes = ai.findings.unclear.map((item) =>
+    resolveFindingQuote(item, 'An unclear finding')
+  );
 
   // 4. Reference Bounds Gate
   for (const q of ai.clarificationQuestions) {
@@ -201,7 +213,7 @@ export function validateAndAssembleBrief({
   }
 
   const confirmedQuotesText = ai.findings.confirmed
-    .map((c) => `${c.sourceQuote} ${c.statement}`)
+    .map((c, idx) => `${resolvedConfirmedQuotes[idx]} ${c.statement}`)
     .join(' ')
     .toLowerCase();
 
@@ -227,14 +239,14 @@ export function validateAndAssembleBrief({
   const confirmed = ai.findings.confirmed.map((item, idx) => ({
     id: `c${idx + 1}`,
     statement: item.statement,
-    sourceQuote: item.sourceQuote,
+    sourceQuote: resolvedConfirmedQuotes[idx],
   }));
 
   const unclear = ai.findings.unclear.map((item, idx) => ({
     id: `u${idx + 1}`,
     statement: item.statement,
     ambiguity: item.ambiguity,
-    sourceQuote: item.sourceQuote,
+    sourceQuote: resolvedUnclearQuotes[idx],
   }));
 
   const missing = ai.findings.missing.map((item, idx) => ({
@@ -325,17 +337,23 @@ export function validateAndAssembleBrief({
 }
 
 /**
- * Validates deliverable updates on PATCH against confirmed original findings AND confirmed clarified facts.
+ * Validates deliverable updates on PATCH against confirmed original findings,
+ * confirmed clarified facts, and confirmed interview facts.
  */
-export function validateDeliverableSources(deliverables, existingBrief) {
+export function validateDeliverableSources(
+  deliverables,
+  existingBrief,
+  confirmedInterviewFacts = []
+) {
   const confirmedOriginalIds = new Set(
     (existingBrief.findings?.confirmed ?? []).map((c) => c.id)
   );
-  const confirmedClarifiedIds = new Set(
-    (existingBrief.clarifiedFacts ?? [])
+  const confirmedClarifiedIds = new Set([
+    ...(existingBrief.clarifiedFacts ?? [])
       .filter((f) => f.status === 'confirmed')
-      .map((f) => f.id)
-  );
+      .map((f) => f.id),
+    ...confirmedInterviewFacts.map((f) => f.id),
+  ]);
 
   for (const d of deliverables) {
     if (d.sourceType === 'original_request' && !confirmedOriginalIds.has(d.sourceId)) {

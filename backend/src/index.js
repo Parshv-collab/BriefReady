@@ -3,7 +3,9 @@ import { createApp } from './app.js';
 import { createSupabaseBriefRepository } from './db/supabase.js';
 import {
   analyzeProjectRequest,
+  evaluateInterviewTurn,
   processClarificationAnswers,
+  startInterviewQuestion,
 } from './services/nvidiaNim.js';
 
 dotenv.config();
@@ -15,6 +17,8 @@ const app = createApp({
   repository,
   analyzeWithAI: analyzeProjectRequest,
   processClarificationsWithAI: processClarificationAnswers,
+  startInterviewWithAI: startInterviewQuestion,
+  evaluateInterviewTurnWithAI: evaluateInterviewTurn,
 });
 
 app.listen(PORT, () => {

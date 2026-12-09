@@ -100,16 +100,16 @@ export default function EditableBriefPanel({
     <form onSubmit={handleSave} className="space-y-6">
       {/* Pending AI Suggestions Requiring User Approval */}
       {hasPendingSuggestions && (
-        <section className="rounded-2xl border border-sky-400/35 bg-sky-500/10 p-5 backdrop-blur-xl">
+        <section className="rounded-2xl border border-sky-200 bg-[#e8f4fe]/70 p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <span className="section-label text-sky-300">
+              <span className="section-label text-sky-700">
                 AI Suggestions · Approval Required
               </span>
-              <h3 className="mt-1 text-sm font-semibold text-white">
+              <h3 className="mt-1 text-sm font-semibold text-slate-900">
                 Updated Title / Summary Suggested from Clarifications
               </h3>
-              <p className="mt-0.5 text-xs text-slate-300">
+              <p className="mt-0.5 text-xs text-slate-600">
                 Your manual edits were preserved. Review and apply or dismiss these suggestions.
               </p>
             </div>
@@ -117,7 +117,7 @@ export default function EditableBriefPanel({
               type="button"
               onClick={handleDismissSuggestions}
               disabled={isSaving}
-              className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               Dismiss
             </button>
@@ -125,30 +125,30 @@ export default function EditableBriefPanel({
 
           <div className="mt-4 space-y-3">
             {pendingSuggestions.title && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
                 <div className="text-xs">
                   <span className="section-label block text-[10px]">Suggested Title</span>
-                  <p className="mt-0.5 text-slate-100">{pendingSuggestions.title}</p>
+                  <p className="mt-0.5 text-slate-900">{pendingSuggestions.title}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleApplySuggestion('title')}
-                  className="rounded-lg border border-sky-400/40 bg-sky-400/15 px-3 py-1.5 text-xs font-medium text-sky-100 hover:bg-sky-400/25"
+                  className="rounded-lg border border-sky-200 bg-[#e8f4fe] px-3 py-1.5 text-xs font-medium text-sky-900 hover:bg-sky-100"
                 >
                   Use Title
                 </button>
               </div>
             )}
             {pendingSuggestions.summary && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
                 <div className="max-w-xl text-xs">
                   <span className="section-label block text-[10px]">Suggested Summary</span>
-                  <p className="mt-0.5 text-slate-100">{pendingSuggestions.summary}</p>
+                  <p className="mt-0.5 text-slate-900">{pendingSuggestions.summary}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleApplySuggestion('summary')}
-                  className="rounded-lg border border-sky-400/40 bg-sky-400/15 px-3 py-1.5 text-xs font-medium text-sky-100 hover:bg-sky-400/25"
+                  className="rounded-lg border border-sky-200 bg-[#e8f4fe] px-3 py-1.5 text-xs font-medium text-sky-900 hover:bg-sky-100"
                 >
                   Use Summary
                 </button>
@@ -163,17 +163,17 @@ export default function EditableBriefPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="section-label">Grounded Brief</span>
-            <h2 className="mt-1 text-lg font-semibold text-white">
+            <h2 className="mt-1 text-lg font-semibold text-slate-900">
               Editable Project Brief
             </h2>
           </div>
-          <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-mono text-slate-400">
+          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-mono text-slate-500">
             v{brief.version}
           </span>
         </div>
 
         <div>
-          <label htmlFor="brief-title" className="mb-1 block text-xs font-medium text-slate-300">
+          <label htmlFor="brief-title" className="mb-1 block text-xs font-medium text-slate-700">
             Brief Title
           </label>
           <input
@@ -187,7 +187,7 @@ export default function EditableBriefPanel({
         </div>
 
         <div>
-          <label htmlFor="brief-summary" className="mb-1 block text-xs font-medium text-slate-300">
+          <label htmlFor="brief-summary" className="mb-1 block text-xs font-medium text-slate-700">
             Confirmed Scope Summary
           </label>
           <textarea
@@ -206,17 +206,17 @@ export default function EditableBriefPanel({
         <div className="mb-4 flex items-center justify-between gap-2">
           <div>
             <span className="section-label">Confirmed Scope Only</span>
-            <h2 className="mt-1 text-lg font-semibold text-white">
+            <h2 className="mt-1 text-lg font-semibold text-slate-900">
               Deliverables Checklist
             </h2>
           </div>
-          <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-slate-300">
+          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
             {deliverables.length} Deliverables
           </span>
         </div>
 
         {deliverables.length === 0 ? (
-          <p className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-xs text-slate-400">
+          <p className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-500">
             No confirmed deliverables yet. Unclear or missing items remain excluded until confirmed.
           </p>
         ) : (
@@ -225,10 +225,10 @@ export default function EditableBriefPanel({
               <div key={d.id} className="glass-card p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-200">
+                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
                       Confirmed Requirement
                     </span>
-                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] text-slate-300">
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] text-slate-600">
                       {d.sourceType === 'client_clarification'
                         ? 'Source: Client Clarification'
                         : 'Source: Original Request'}
@@ -241,10 +241,10 @@ export default function EditableBriefPanel({
                     onChange={(e) =>
                       handleDeliverableChange(d.id, 'completionStatus', e.target.value)
                     }
-                    className="rounded-lg border border-white/15 bg-black/40 px-2.5 py-1 text-xs text-slate-200 focus:border-sky-400/50 focus:outline-none"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 focus:border-sky-400 focus:outline-none"
                   >
                     {Object.entries(COMPLETION_LABELS).map(([val, label]) => (
-                      <option key={val} value={val} className="bg-slate-900">
+                      <option key={val} value={val} className="bg-white text-slate-900">
                         {label}
                       </option>
                     ))}
@@ -277,13 +277,13 @@ export default function EditableBriefPanel({
       <section className="glass-panel p-6 space-y-4">
         <div>
           <span className="section-label">Client Record</span>
-          <h2 className="mt-1 text-lg font-semibold text-white">
+          <h2 className="mt-1 text-lg font-semibold text-slate-900">
             Client Label &amp; Verified Outcome Notes
           </h2>
         </div>
 
         <div>
-          <label htmlFor="brief-client-label" className="mb-1 block text-xs font-medium text-slate-300">
+          <label htmlFor="brief-client-label" className="mb-1 block text-xs font-medium text-slate-700">
             Client / Project Label
           </label>
           <input
@@ -298,7 +298,7 @@ export default function EditableBriefPanel({
         </div>
 
         <div>
-          <label htmlFor="outcome-notes" className="mb-1 block text-xs font-medium text-slate-300">
+          <label htmlFor="outcome-notes" className="mb-1 block text-xs font-medium text-slate-700">
             Verified Outcome Notes
           </label>
           <textarea
@@ -315,15 +315,15 @@ export default function EditableBriefPanel({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <div className="text-xs">
             {saveStatus === 'saved' && (
-              <span className="text-emerald-300">Changes saved.</span>
+              <span className="font-medium text-emerald-700">Changes saved.</span>
             )}
-            {error && <span className="text-rose-300">{error}</span>}
+            {error && <span className="font-medium text-rose-700">{error}</span>}
           </div>
 
           <button
             type="submit"
             disabled={isSaving || !hasChanges || !title.trim() || !summary.trim()}
-            className="rounded-xl border border-sky-400/40 bg-sky-400/15 px-5 py-2.5 text-xs font-medium text-sky-100 shadow-[0_0_24px_rgba(56,189,248,0.16)] transition hover:bg-sky-400/25 disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-white/5 disabled:text-slate-500 disabled:shadow-none"
+            className="rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-medium text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
           >
             {isSaving ? 'Saving...' : 'Save Brief Changes'}
           </button>

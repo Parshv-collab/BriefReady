@@ -49,6 +49,30 @@ function mapRowToBrief(row) {
     editableBrief: row.editable_brief,
     outcomeNotes: row.outcome_notes ?? null,
     outcomeVerifiedAt: row.outcome_verified_at ?? null,
+    outcomeStatus: row.outcome_status ?? null,
+    rejectionReason: row.rejection_reason ?? null,
+    rejectionNote: row.rejection_note ?? null,
+    briefReviewedAt: row.brief_reviewed_at ?? null,
+  };
+}
+
+function mapRowToInterviewSession(row) {
+  return {
+    id: row.id,
+    briefId: row.brief_id,
+    status: row.status,
+    currentQuestion: row.current_question ?? null,
+    turns: row.turns ?? [],
+    report: row.report ?? null,
+    lastSubmission: row.last_submission ?? null,
+    version: row.version ?? 1,
+    maxTurns: row.max_turns ?? 12,
+    expiresAt: row.expires_at,
+    firstOpenedAt: row.first_opened_at ?? null,
+    startedAt: row.started_at ?? null,
+    completedAt: row.completed_at ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
@@ -152,6 +176,18 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
       if (updates.outcomeVerifiedAt !== undefined) {
         payload.outcome_verified_at = updates.outcomeVerifiedAt;
       }
+      if (updates.outcomeStatus !== undefined) {
+        payload.outcome_status = updates.outcomeStatus;
+      }
+      if (updates.rejectionReason !== undefined) {
+        payload.rejection_reason = updates.rejectionReason;
+      }
+      if (updates.rejectionNote !== undefined) {
+        payload.rejection_note = updates.rejectionNote;
+      }
+      if (updates.briefReviewedAt !== undefined) {
+        payload.brief_reviewed_at = updates.briefReviewedAt;
+      }
 
       const { data, error } = await supabase
         .from('briefs')
@@ -208,6 +244,257 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
       }
 
       return { conflict: false, brief: mapRowToBrief(data) };
+    },
+
+    async closeOpenInterviewSessions(briefId) {
+      const supabase = clientProvider();
+      const { error } = await supabase
+        .from('interview_sessions')
+        .update({
+          status: 'closed',
+          current_question: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('brief_id', briefId)
+        .in('status', ['pending', 'in_progress']);
+
+      if (error) {
+        console.error('[Supabase] closeOpenInterviewSessions failed:', error.code ?? error.message);
+        const err = new Error('Failed to close previous interview sessions.');
+        err.code = 'DB_WRITE_FAILED';
+        err.statusCode = 500;
+        throw err;
+      }
+    },
+
+    async createInterviewSession(session, tokenHash) {
+      const supabase = clientProvider();
+      const { data, error } = await supabase
+        .from('interview_sessions')
+        .insert({
+          id: session.id,
+          brief_id: session.briefId,
+          interview_token_hash: tokenHash,
+          status: session.status,
+          current_question: session.currentQuestion,
+          turns: session.turns,
+          report: session.report,
+          last_submission: null,
+          version: session.version,
+          max_turns: session.maxTurns,
+          expires_at: session.expiresAt,
+          started_at: session.startedAt,
+          completed_at: session.completedAt,
+          created_at: session.createdAt,
+          updated_at: session.updatedAt,
+        })
+        .select('*')
+        .single();
+
+      if (error) {
+        console.error('[Supabase] createInterviewSession failed:', error.code ?? error.message);
+        const err = new Error('Failed to create interview session.');
+        err.code = 'DB_WRITE_FAILED';
+        err.statusCode = 500;
+        throw err;
+      }
+
+      return mapRowToInterviewSession(data);
+    },
+
+    async getLatestInterviewSessionByBriefId(briefId) {
+      const supabase = clientProvider();
+      const { data, error } = await supabase
+        .from('interview_sessions')
+        .select('*')
+        .eq('brief_id', briefId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error('[Supabase] getLatestInterviewSessionByBriefId failed:', error.code ?? error.message);
+        const err = new Error('Failed to fetch interview session.');
+        err.code = 'DB_READ_FAILED';
+        err.statusCode = 500;
+        throw err;
+      }
+
+      return data ? mapRowToInterviewSession(data) : null;
+    },
+
+    async getInterviewSessionByTokenHash(tokenHash) {
+      const supabase = clientProvider();
+      const { data, error } = await supabase
+        .from('interview_sessions')
+        .select('*')
+        .eq('interview_token_hash', tokenHash)
+        .maybeSingle();
+
+      if (error) {
+        console.error('[Supabase] getInterviewSessionByTokenHash failed:', error.code ?? error.message);
+        const err = new Error('Failed to fetch interview session.');
+        err.code = 'DB_READ_FAILED';
+        err.statusCode = 500;
+        throw err;
+      }
+
+      return data ? mapRowToInterviewSession(data) : null;
+    },
+
+    async getPublicBriefContext(briefId) {
+      const supabase = clientProvider();
+      const { data, error } = await supabase
+        .from('briefs')
+        .select('id, original_request, intake_context, findings, editable_brief')
+        .eq('id', briefId)
+        .maybeSingle();
+
+      if (error) {
+        console.error('[Supabase] getPublicBriefContext failed:', error.code ?? error.message);
+        const err = new Error('Failed to fetch interview context.');
+        err.code = 'DB_READ_FAILED';
+        err.statusCode = 500;
+        throw err;
+      }
+
+      return data
+        ? {
+            id: data.id,
+            originalRequest: data.original_request,
+            intakeContext: data.intake_context,
+            findings: data.findings,
+            projectTitle: data.editable_brief?.title ?? 'Project Brief',
+          }
+        : null;
+    },
+
+    async updateInterviewSession(id, expectedVersion, updates) {
+      const supabase = clientProvider();
+      const payload = {
+        version: expectedVersion + 1,
+        status: updates.status,
+        current_question: updates.currentQuestion,
+        turns: updates.turns,
+        report: updates.report,
+        last_submission: updates.lastSubmission,
+        started_at: updates.startedAt,
+        completed_at: updates.completedAt,
+        updated_at: updates.updatedAt,
+      };
+
+      const runUpdate = () =>
+        supabase
+          .from('interview_sessions')
+          .update(payload)
+          .eq('id', id)
+          .eq('version', expectedVersion)
+          .select('*')
+          .maybeSingle();
+
+      let { data, error } = await runUpdate();
+      if (error && !error.code && /fetch failed|ECONNRESET|ETIMEDOUT|socket/i.test(`${error.message || ''} ${error.details || ''}`)) {
+        await new Promise((r) => setTimeout(r, 150));
+        ({ data, error } = await runUpdate());
+      }
+
+      if (error) {
+        console.error(
+          '[Supabase] updateInterviewSession failed:',
+          error.code || error.message || error.details || 'unknown'
+        );
+        const err = new Error('Failed to update interview session.');
+        err.code = 'DB_WRITE_FAILED';
+        err.statusCode = 500;
+        throw err;
+      }
+
+      if (!data) {
+        return { conflict: true, session: null };
+      }
+
+      return { conflict: false, session: mapRowToInterviewSession(data) };
+    },
+
+    async updateInterviewReport(id, expectedVersion, report) {
+      const supabase = clientProvider();
+      const { data, error } = await supabase
+        .from('interview_sessions')
+        .update({
+          version: expectedVersion + 1,
+          report,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+        .eq('version', expectedVersion)
+        .select('*')
+        .maybeSingle();
+
+      if (error) {
+        console.error('[Supabase] updateInterviewReport failed:', error.code ?? error.message);
+        const err = new Error('Failed to update interview report.');
+        err.code = 'DB_WRITE_FAILED';
+        err.statusCode = 500;
+        throw err;
+      }
+
+      if (!data) {
+        return { conflict: true, session: null };
+      }
+
+      return { conflict: false, session: mapRowToInterviewSession(data) };
+    },
+
+    async markInterviewOpened(id, openedAt) {
+      const supabase = clientProvider();
+      await supabase
+        .from('interview_sessions')
+        .update({ first_opened_at: openedAt })
+        .eq('id', id)
+        .is('first_opened_at', null);
+    },
+
+    async getDashboardRecords(ownerTokenHash) {
+      const supabase = clientProvider();
+      const { data: briefRows, error: briefError } = await supabase
+        .from('briefs')
+        .select('*')
+        .eq('owner_token_hash', ownerTokenHash)
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (briefError) {
+        console.error('[Supabase] getDashboardRecords briefs failed:', briefError.code ?? briefError.message);
+        const err = new Error('Failed to load dashboard data.');
+        err.code = 'DB_READ_FAILED';
+        err.statusCode = 500;
+        throw err;
+      }
+
+      const briefs = (briefRows || []).map(mapRowToBrief);
+      if (briefs.length === 0) {
+        return { briefs: [], sessions: [] };
+      }
+
+      const briefIds = briefs.map((b) => b.id);
+      const { data: sessionRows, error: sessionError } = await supabase
+        .from('interview_sessions')
+        .select('*')
+        .in('brief_id', briefIds)
+        .order('created_at', { ascending: false });
+
+      if (sessionError) {
+        console.error('[Supabase] getDashboardRecords sessions failed:', sessionError.code ?? sessionError.message);
+        const err = new Error('Failed to load dashboard interview data.');
+        err.code = 'DB_READ_FAILED';
+        err.statusCode = 500;
+        throw err;
+      }
+
+      return {
+        briefs,
+        sessions: (sessionRows || []).map(mapRowToInterviewSession),
+      };
     },
   };
 }

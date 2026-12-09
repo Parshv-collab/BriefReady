@@ -2,11 +2,14 @@ import express from 'express';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { createBriefsRouter } from './routes/briefs.js';
+import { createInterviewRouter } from './routes/interview.js';
 
 export function createApp({
   repository,
   analyzeWithAI,
   processClarificationsWithAI,
+  startInterviewWithAI,
+  evaluateInterviewTurnWithAI,
 }) {
   const app = express();
   const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
@@ -41,6 +44,14 @@ export function createApp({
 
   app.use(
     '/api',
+    createInterviewRouter({
+      repository,
+      startInterviewWithAI,
+      evaluateInterviewTurnWithAI,
+    })
+  );
+  app.use(
+    '/api',
     createBriefsRouter({
       repository,
       analyzeWithAI,
@@ -69,6 +80,9 @@ export function createApp({
   app.use((err, _req, res, _next) => {
     const statusCode = err.statusCode || 500;
     const code = err.code || 'INTERNAL_SERVER_ERROR';
+    if (statusCode >= 500) {
+      console.error(`[BriefReady Error] ${statusCode} ${code}:`, err.message);
+    }
     const isProdServerErr = statusCode >= 500 && process.env.NODE_ENV === 'production';
     const response = {
       error: code,

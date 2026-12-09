@@ -16,6 +16,7 @@ import {
   validateClarificationAnswers,
 } from '../validators/clarificationValidator.js';
 import { requireWorkspaceToken } from '../utils/workspaceToken.js';
+import { computeDashboardMetrics } from '../utils/dashboardMetrics.js';
 
 export function createBriefsRouter({
   repository,
@@ -67,6 +68,18 @@ export function createBriefsRouter({
 
       const saved = await repository.createBrief(assembledBrief, req.ownerTokenHash);
       return res.status(201).json(saved);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  // GET /api/dashboard (real workspace metrics, funnel, rejection insights, and pipeline)
+  router.get('/dashboard', async (req, res, next) => {
+    try {
+      const { briefs, sessions } = await repository.getDashboardRecords(
+        req.ownerTokenHash
+      );
+      return res.status(200).json(computeDashboardMetrics(briefs, sessions));
     } catch (error) {
       return next(error);
     }
@@ -162,8 +175,35 @@ export function createBriefsRouter({
       };
 
       if (patch.deliverables !== undefined) {
-        validateDeliverableSources(patch.deliverables, existing);
+        const latestInterview = repository.getLatestInterviewSessionByBriefId
+          ? await repository.getLatestInterviewSessionByBriefId(idCheck.data)
+          : null;
+        const confirmedInterviewFacts =
+          latestInterview?.report?.confirmedFromInterview ?? [];
+        validateDeliverableSources(
+          patch.deliverables,
+          existing,
+          confirmedInterviewFacts
+        );
         nextEditableBrief.deliverables = patch.deliverables;
+      }
+
+      const outcomeUpdates = {};
+      if (patch.outcomeStatus !== undefined) {
+        outcomeUpdates.outcomeStatus = patch.outcomeStatus;
+        if (patch.outcomeStatus === 'converted' || patch.outcomeStatus === null) {
+          outcomeUpdates.rejectionReason = null;
+          outcomeUpdates.rejectionNote = null;
+        }
+      }
+      if (patch.rejectionReason !== undefined && patch.outcomeStatus !== 'converted') {
+        outcomeUpdates.rejectionReason = patch.rejectionReason;
+      }
+      if (patch.rejectionNote !== undefined && patch.outcomeStatus !== 'converted') {
+        outcomeUpdates.rejectionNote = patch.rejectionNote;
+      }
+      if (patch.briefReviewedAt !== undefined) {
+        outcomeUpdates.briefReviewedAt = patch.briefReviewedAt;
       }
 
       const result = await repository.updateEditableBrief(
@@ -175,6 +215,7 @@ export function createBriefsRouter({
           clientLabel: patch.clientLabel,
           outcomeNotes: patch.outcomeNotes,
           outcomeVerifiedAt: patch.outcomeVerifiedAt,
+          ...outcomeUpdates,
           updatedAt: new Date().toISOString(),
         }
       );

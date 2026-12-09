@@ -12,7 +12,8 @@ export const INTAKE_CONTEXT_FIELDS = [
 
 const nullableBoundedString = (max) =>
   z.string().trim().max(max).nullable().optional().transform((val) => {
-    if (val === undefined || val === null || val === '') return null;
+    if (val === undefined) return undefined;
+    if (val === null || val === '') return null;
     return val;
   });
 
@@ -50,9 +51,14 @@ export const aiAnalysisOutputSchema = z
             z
               .object({
                 statement: z.string().trim().min(3).max(400),
-                sourceQuote: z.string().min(1).max(500),
+                sourceQuote: z.string().min(1).max(500).optional(),
+                sourceClauseIndex: z.number().int().min(0).max(50).optional(),
               })
               .strict()
+              .refine(
+                (item) => Boolean(item.sourceQuote) || item.sourceClauseIndex !== undefined,
+                { message: 'Either sourceQuote or sourceClauseIndex is required.' }
+              )
           )
           .max(15),
         unclear: z
@@ -61,9 +67,14 @@ export const aiAnalysisOutputSchema = z
               .object({
                 statement: z.string().trim().min(3).max(400),
                 ambiguity: z.string().trim().min(3).max(400),
-                sourceQuote: z.string().min(1).max(500),
+                sourceQuote: z.string().min(1).max(500).optional(),
+                sourceClauseIndex: z.number().int().min(0).max(50).optional(),
               })
               .strict()
+              .refine(
+                (item) => Boolean(item.sourceQuote) || item.sourceClauseIndex !== undefined,
+                { message: 'Either sourceQuote or sourceClauseIndex is required.' }
+              )
           )
           .max(15),
         missing: z
@@ -171,6 +182,15 @@ export const deliverableUpdateSchema = z
   })
   .strict();
 
+export const REJECTION_REASONS = [
+  'budget_disagreement',
+  'timeline_disagreement',
+  'chose_another_provider',
+  'requirements_unsuitable',
+  'stopped_responding',
+  'other',
+];
+
 export const patchBriefSchema = z
   .object({
     expectedVersion: z.number().int().min(1).optional(),
@@ -181,6 +201,10 @@ export const patchBriefSchema = z
     clientLabel: nullableBoundedString(120),
     outcomeNotes: nullableBoundedString(1000),
     outcomeVerifiedAt: z.string().datetime().nullable().optional(),
+    outcomeStatus: z.enum(['converted', 'rejected']).nullable().optional(),
+    rejectionReason: z.enum(REJECTION_REASONS).nullable().optional(),
+    rejectionNote: nullableBoundedString(500),
+    briefReviewedAt: z.string().datetime().nullable().optional(),
   })
   .strict()
   .refine(
@@ -191,8 +215,16 @@ export const patchBriefSchema = z
       data.deliverables !== undefined ||
       data.clientLabel !== undefined ||
       data.outcomeNotes !== undefined ||
-      data.outcomeVerifiedAt !== undefined,
+      data.outcomeVerifiedAt !== undefined ||
+      data.outcomeStatus !== undefined ||
+      data.rejectionReason !== undefined ||
+      data.rejectionNote !== undefined ||
+      data.briefReviewedAt !== undefined,
     { message: 'At least one editable field must be provided.' }
+  )
+  .refine(
+    (data) => data.outcomeStatus !== 'rejected' || Boolean(data.rejectionReason),
+    { message: 'A rejection reason is required when marking a project as rejected.' }
   );
 
 export const uuidParamSchema = z.string().uuid();

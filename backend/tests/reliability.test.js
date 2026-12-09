@@ -154,7 +154,7 @@ async function seedBrief(baseUrl, owner) {
   const res = await fetch(`${baseUrl}/api/analyze`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
-    body: JSON.stringify({ originalRequest: sampleRequest }),
+    body: JSON.stringify({ originalRequest: sampleRequest, clientLabel: 'Keep Me Label' }),
   });
   assert.equal(res.status, 201);
   const body = await res.json();
@@ -394,7 +394,8 @@ test('Preserves manual title, summary, deliverable notes, and completionStatus a
     assert.equal(clarRes.status, 200);
     const updated = await clarRes.json();
 
-    // Manual title and summary preserved; AI suggestions stored separately
+    // Manual title and summary preserved; clientLabel preserved when omitted from PATCH
+    assert.equal(updated.clientLabel, 'Keep Me Label');
     assert.equal(updated.editableBrief.title, 'My Custom Title');
     assert.equal(updated.editableBrief.summary, 'My Custom Summary');
     assert.deepEqual(updated.editableBrief.pendingSuggestions, {
