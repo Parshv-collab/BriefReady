@@ -59,6 +59,17 @@ export const unresolvedItemSchema = z
   })
   .passthrough();
 
+export const gapEvaluationSchema = z
+  .object({
+    gapId: z.string().trim().min(1).max(120),
+    status: z.enum(['resolved', 'declined', 'deferred', 'unresolved']),
+    evidenceClauseIndices: z.array(z.number().int().min(0)).max(10).optional().default([]),
+    evidenceQuote: z.string().min(1).max(600).optional(),
+    supportingFactIndices: z.array(z.number().int().min(0)).max(15).optional().default([]),
+    reasoning: z.string().trim().min(3).max(600),
+  })
+  .passthrough();
+
 export const aiEvaluateTurnSchema = z
   .object({
     extractedFacts: z
@@ -93,6 +104,7 @@ export const aiEvaluateTurnSchema = z
     answerAssessment: z.enum(['clear', 'vague', 'contradictory', 'incomplete']),
     assessmentNote: z.string().trim().min(3).max(600),
     decision: z.enum(['ask_next', 'complete']),
+    gapEvaluations: z.array(gapEvaluationSchema).max(20).optional().default([]),
     resolvedGapIds: z.array(z.string().trim().min(1).max(120)).max(20).optional().default([]),
     declinedGapIds: z.array(z.string().trim().min(1).max(120)).max(20).optional().default([]),
     nextQuestion: aiStartInterviewSchema.nullable().optional().transform((v) => v ?? null),

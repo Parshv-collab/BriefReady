@@ -189,6 +189,13 @@ export async function retrieveRelevantLessons({
 }
 
 /**
+ * The production knowledge library contains 90 active, validated lessons
+ * (docs/knowledge_library/consolidated_lessons_v2.json). Loading fewer is a partial
+ * library and must fail closed rather than silently degrading every conversation (D-06).
+ */
+export const EXPECTED_ACTIVE_LESSONS = 90;
+
+/**
  * Full-library loader for Gemini Interactions.
  * Loads ALL active lessons without domain filtering or Top-K truncation so every
  * conversation receives the complete transferable reasoning library at start/recovery.
@@ -196,7 +203,7 @@ export async function retrieveRelevantLessons({
  */
 export async function loadFullKnowledgeLibrary({
   repository,
-  expectedMinCount = 1,
+  expectedMinCount = EXPECTED_ACTIVE_LESSONS,
   libraryVersion = 'v2',
 } = {}) {
   const loadedAt = new Date().toISOString();

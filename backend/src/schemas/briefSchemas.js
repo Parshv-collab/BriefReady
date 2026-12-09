@@ -191,7 +191,10 @@ export const deliverableUpdateSchema = z
     title: z.string().trim().min(2).max(200),
     requirementStatus: z.literal('confirmed'),
     completionStatus: z.enum(['not_started', 'in_progress', 'completed']),
-    sourceType: z.enum(['original_request', 'client_clarification']),
+    // D-08: freelancer approval of an AI recommendation is its own provenance type.
+    // It is validated against the persisted interview recommendations, never treated
+    // as a client-confirmed fact.
+    sourceType: z.enum(['original_request', 'client_clarification', 'ai_recommendation']),
     sourceId: z.string().min(1).max(64),
     notes: z.string().trim().max(500),
   })

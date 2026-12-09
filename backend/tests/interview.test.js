@@ -202,10 +202,18 @@ async function startServer({
               evidenceQuote: 'One-time email code',
               status: 'confirmed',
             },
+            {
+              // M-01: the previously keyword-filtered invoice-format gap is now material,
+              // so a genuinely complete answer must address it.
+              statement: 'Invoices should be downloadable as PDFs.',
+              evidenceQuote: 'downloadable PDFs',
+              status: 'confirmed',
+            },
           ],
           answerAssessment: 'clear',
-          assessmentNote: 'Client clearly chose one-time email codes.',
+          assessmentNote: 'Client clearly chose one-time email codes and PDF invoices.',
           decision: 'complete',
+          resolvedGapIds: ['unclear:0'],
           nextQuestion: null,
           reportSummary: {
             stillUnresolved: [],
@@ -312,7 +320,7 @@ test('Full adaptive interview lifecycle: creation, vague follow-up, completion r
       },
       body: JSON.stringify({
         expectedVersion: clientState2.version,
-        answer: 'One-time email code is best.',
+        answer: 'One-time email code is best. Invoices should be downloadable PDFs.',
       }),
     });
     assert.equal(turn2Res.status, 200);
@@ -329,7 +337,7 @@ test('Full adaptive interview lifecycle: creation, vague follow-up, completion r
     assert.equal(session.turns.length, 2);
     assert.equal(session.turns[0].answer, 'Just something simple');
     assert.equal(session.turns[0].answerAssessment, 'vague');
-    assert.equal(session.report.confirmedFromInterview.length, 1);
+    assert.equal(session.report.confirmedFromInterview.length, 2);
     assert.equal(session.report.pendingBriefSuggestions.deliverables.length, 1);
 
     // Freelancer can persist suggestion rejection

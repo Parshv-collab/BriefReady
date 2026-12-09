@@ -102,6 +102,23 @@ test('validateAndAssembleBrief assembles backend-owned IDs and clarified-informa
   assert.deepEqual(brief.clarifiedFacts, []);
 });
 
+test('L-01 clarification questions persist only their target, not a shadow gapId', () => {
+  const brief = validateAndAssembleBrief({
+    rawAiText: validAiPayload(),
+    originalRequest: baseRequest,
+    intakeContext: baseContext,
+  });
+
+  for (const q of brief.clarificationQuestions) {
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(q, 'gapId'),
+      false,
+      'gap ids must be derived from target at interview time, not written here'
+    );
+    assert.ok(q.target, 'the authoritative target must be preserved');
+  }
+});
+
 test('rejects malformed JSON from AI', () => {
   assert.throws(
     () =>

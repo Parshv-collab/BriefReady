@@ -231,7 +231,9 @@ export default function EditableBriefPanel({
                     <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] text-slate-600">
                       {d.sourceType === 'client_clarification'
                         ? 'Source: Client Clarification'
-                        : 'Source: Original Request'}
+                        : d.sourceType === 'ai_recommendation'
+                          ? 'Source: Approved AI Recommendation'
+                          : 'Source: Original Request'}
                     </span>
                   </div>
 

@@ -364,7 +364,9 @@ export default function FinalRequirementsReport({
                   <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10px] font-medium text-slate-700">
                     {d.sourceType === 'client_clarification'
                       ? 'Confirmed: Client Interview'
-                      : 'Confirmed: Original Request'}
+                      : d.sourceType === 'ai_recommendation'
+                        ? 'Freelancer-Approved AI Recommendation'
+                        : 'Confirmed: Original Request'}
                   </span>
                   <ProvenanceChip kind="freelancer_approved" />
                   <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] capitalize text-slate-600">
@@ -575,7 +577,9 @@ export default function FinalRequirementsReport({
                             title: rec.recommendation.slice(0, 200),
                             requirementStatus: 'confirmed',
                             completionStatus: 'not_started',
-                            sourceType: 'client_clarification',
+                            // D-08: approval is sourced from the persisted AI
+                            // recommendation, not a client-confirmed fact.
+                            sourceType: 'ai_recommendation',
                             sourceId: rec.id,
                             notes: `AI Recommendation (${rec.category}): ${rec.rationale}`.slice(0, 500),
                           },

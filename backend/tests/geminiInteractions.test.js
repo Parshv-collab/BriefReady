@@ -109,12 +109,26 @@ function createGeminiTestRepository() {
 }
 
 function createKnowledgeRepoMock(lessons = []) {
+  // D-06: production requires the full 90-lesson library. This provider-lifecycle
+  // fixture pads its focused lessons to that contract instead of weakening the loader.
+  const fullLibrary = [...lessons];
+  while (fullLibrary.length < 90) {
+    const i = fullLibrary.length;
+    fullLibrary.push({
+      id: `filler_lesson_${i}`,
+      scope: 'general',
+      pattern_type: 'filler',
+      lesson_guidance: `Filler guidance ${i}: clarify constraints and explain options plainly.`,
+      domain_tags: [],
+      validation_score: 50 + (i % 10),
+    });
+  }
   return {
     async getControlFlag(name) {
       return name === 'knowledge_retrieval_enabled';
     },
     async listActiveLessons() {
-      return structuredClone(lessons);
+      return structuredClone(fullLibrary);
     },
   };
 }

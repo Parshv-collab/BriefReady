@@ -215,10 +215,16 @@ export function createBriefsRouter({
           : null;
         const confirmedInterviewFacts =
           latestInterview?.report?.confirmedFromInterview ?? [];
+        // D-08: an approved AI recommendation is a real, persisted aiRecommendations id
+        // from this brief's latest interview report — not a client-confirmed fact.
+        const aiRecommendationIds = (
+          latestInterview?.report?.aiRecommendations ?? []
+        ).map((rec) => rec.id);
         validateDeliverableSources(
           patch.deliverables,
           existing,
-          confirmedInterviewFacts
+          confirmedInterviewFacts,
+          aiRecommendationIds
         );
         nextEditableBrief.deliverables = patch.deliverables;
       }

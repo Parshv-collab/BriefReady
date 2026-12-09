@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-12-09",
+  "branch": "feat/ai-intelligence-phase1",
+  "report": "docs/AUTONOMOUS_AUDIT_REMEDIATION_REPORT.md",
+  "findings": {
+    "H-01": { "severity": "high", "status": "FIXED_AND_VERIFIED" },
+    "H-02": { "severity": "high", "status": "ALREADY_FIXED_PRESERVED" },
+    "H-03": { "severity": "high", "status": "FIXED_AND_VERIFIED" },
+    "H-04": { "severity": "high", "status": "FIXED_AND_VERIFIED" },
+    "M-01": { "severity": "medium", "status": "FIXED_AND_VERIFIED" },
+    "M-02": { "severity": "medium", "status": "FIXED_AND_VERIFIED" },
+    "M-03": { "severity": "medium", "status": "FIXED_AND_VERIFIED" },
+    "M-04": { "severity": "medium", "status": "FIXED_AND_VERIFIED" },
+    "L-01": { "severity": "low", "status": "FIXED_AND_VERIFIED" },
+    "L-02": { "severity": "low", "status": "FIXED_AND_VERIFIED" },
+    "L-03": { "severity": "low", "status": "FIXED_AND_VERIFIED" },
+    "D-06": { "severity": "deferred", "status": "FIXED_AND_VERIFIED", "limitation": "production active-row count not observable locally; loader/call sites enforce 90" },
+    "D-08": { "severity": "deferred", "status": "FIXED_AND_VERIFIED", "limitation": "re-validation requires the interview report to retain the recommendation id" }
+  },
+  "verification": {
+    "backend": { "command": "cd backend && npm test", "tests": 139, "pass": 139, "fail": 0 },
+    "frontend": { "command": "cd frontend && npm test", "tests": 4, "pass": 4, "fail": 0 },
+    "frontendBuild": { "command": "cd frontend && npm run build", "status": "success" }
+  },
+  "git": {
+    "modified": 15,
+    "untracked": 12,
+    "committed": false,
+    "pushed": false
+  },
+  "safety": {
+    "liveAiCalls": false,
+    "productionDatabaseAccess": false,
+    "migrations": false,
+    "deploy": false,
+    "secretsModified": false,
+    "knowledgeLibraryModified": false
+  }
+}

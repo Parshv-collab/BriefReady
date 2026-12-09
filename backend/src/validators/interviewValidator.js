@@ -196,24 +196,451 @@ function isTopicCoveredByText(topicText, candidateTexts = []) {
 }
 
 function isExplicitlyDeclinedInTurns(topicText, turns = []) {
-  const declineRx = /\b(no|not needed|don't need|do not need|skip|exclude|without|phase 2|later|none|standalone|not required)\b/i;
   for (const t of turns) {
-    const combined = `${t.question || ''} ${t.answer || ''}`;
-    if (declineRx.test(t.answer || '') && isTopicCoveredByText(topicText, [combined])) {
+    const signal = detectDecisionSignal(t.answer || '');
+    // A deferral (e.g. "later", "next phase") must never count as a decline. The
+    // association is made against the client's ANSWER, not the AI question: a question
+    // mentioning the topic must not turn an unrelated refusal into a decline (H-03).
+    if (
+      signal.decline &&
+      !signal.deferral &&
+      isTopicCoveredByText(topicText, [t.answer || ''])
+    ) {
       return true;
     }
   }
   return false;
 }
 
-function isCriticalOrHighImpactGap(topic, reason = '') {
+/**
+ * M-01: gap inclusion must not depend on a hardcoded list of "important" keywords.
+ * Every developer-identified missing/unclear finding is material unless it is explicitly
+ * described as optional or cosmetic. This prevents real gaps such as refund policy,
+ * content migration, ownership or legal terms from being silently dropped just because
+ * their wording is not on a whitelist.
+ */
+function isMaterialGap(topic, reason = '') {
   const text = `${topic} ${reason}`.toLowerCase();
-  if (/\b(optional|nice to have|minor|cosmetic|font|color palette)\b/i.test(text)) {
-    return false;
+  return !/\b(optional|nice to have|minor|cosmetic|font|color palette)\b/i.test(text);
+}
+
+/**
+ * Deterministically detects explicit decline vs. deferral language in a client answer.
+ * Used only to police terminal gap states — never to associate an answer with a gap.
+ *
+ * Idioms that contain "no" but carry no refusal ("no problem", "no worries") are
+ * neutralised first so an answer like "No problem, the budget is 5k" is not read as a
+ * decline (H-03). The caller decides what text to inspect: for gap-scoped decisions this
+ * must be the cited evidence, never the whole turn.
+ */
+export function detectDecisionSignal(answer = '') {
+  const text = String(answer || '')
+    .toLowerCase()
+    .replace(/\bno\s+(?:problem|worries|worry|rush|issue|doubt|need to worry)\b/g, ' ')
+    .replace(/\bnot a problem\b/g, ' ');
+  const deferral =
+    /\b(later|not now|not right now|for now|next phase|phase 2|phase two|defer|deferred|postpone|postponed|revisit|come back|down the road|in the future|future release|after launch|someday|eventually|we'll see|we will see|tbd|to be decided|decide later|not at this time|have not decided|haven't decided|has not decided|hasn't decided|not decided|undecided|still deciding|still to decide)\b/i.test(
+      text
+    );
+  const decline =
+    /\b(no|nope|not needed|don't need|do not need|don't want|do not want|skip|skip it|exclude|without|none|not required|won't|will not|never|drop it|out of scope|no requirement)\b/i.test(
+      text
+    );
+  return { deferral, decline };
+}
+
+/**
+ * Builds the text a decision (decline/deferral) must be proven from. Only evidence the
+ * model actually cited for THIS gap counts; the surrounding turn text is never used.
+ */
+function resolveGapEvidence({
+  evidenceQuote,
+  evidenceClauseIndices = [],
+  answerClauses = [],
+} = {}) {
+  const parts = [];
+  if (typeof evidenceQuote === 'string' && evidenceQuote.trim()) {
+    parts.push(evidenceQuote.trim());
   }
-  return /\b(auth|authentication|login|security|compliance|hipaa|gdpr|payment|gateway|destination|email|integration|pms|ehr|hosting|domain|timeline|deadline|budget|scope|database|privacy)\b/i.test(
-    text
-  );
+  for (const idx of evidenceClauseIndices) {
+    const clause = answerClauses[idx];
+    if (clause?.text) parts.push(clause.text);
+  }
+  return parts.join(' ');
+}
+
+const EMAIL_ADDRESS_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+const MONEY_RE = /(?:\d|\u20b9|\$|\brs\.?\s|\busd\b|\binr\b)/i;
+const DATE_TERM_RE =
+  /\b(?:\d|january|february|march|april|june|july|august|september|october|november|december|q[1-4])\b/i;
+
+/**
+ * H-01: a resolved gap requires evidence and a supporting fact that are actually about
+ * the gap, not merely verbatim. Lexical overlap (with the existing topic synonyms) plus a
+ * small set of concrete entity types (email address, amount, date) is used as a fail-closed
+ * gate: when it cannot establish a link, the gap stays unresolved for freelancer review.
+ * It never upgrades evidence; it can only reject a resolution.
+ */
+function isTopicallyRelevantToGap(gap, text) {
+  if (!gap || typeof text !== 'string' || !text.trim()) return false;
+  const topicText = `${gap.topic || ''} ${gap.description || ''}`;
+  const topicTokens = extractTopicTokens(topicText);
+  if (topicTokens.size === 0) return false;
+  const candidateTokens = extractTopicTokens(text);
+  for (const token of topicTokens) {
+    if (candidateTokens.has(token)) return true;
+  }
+  if (EMAIL_ADDRESS_RE.test(text)) {
+    if (/\b(?:email|e-mail|destination|inbox|contact|lead|leads|address|mail)\b/i.test(topicText)) {
+      return true;
+    }
+  }
+  if (MONEY_RE.test(text)) {
+    if (/\b(?:budget|cost|price|pricing|amount|fee|fees|payment|payments)\b/i.test(topicText)) {
+      return true;
+    }
+  }
+  if (DATE_TERM_RE.test(text)) {
+    if (/\b(?:timeline|deadline|launch|date|dates|schedule|when)\b/i.test(topicText)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+
+function findFindingIndex(list, findingId) {
+  if (!Array.isArray(list)) return -1;
+  if (!findingId) return -1;
+  return list.findIndex((f) => f && f.id === findingId);
+}
+
+function resolveTargetGapId(target, findings) {
+  if (!target) return null;
+  if (target.gapId) return target.gapId;
+  if (target.kind === 'missing' || target.kind === 'unclear') {
+    const list = target.kind === 'missing' ? findings?.missing : findings?.unclear;
+    const byFindingId = findFindingIndex(list, target.findingId);
+    if (byFindingId >= 0) return `${target.kind}:${byFindingId}`;
+    if (Number.isInteger(target.index) && Array.isArray(list) && list[target.index]) {
+      return `${target.kind}:${target.index}`;
+    }
+    // L-02: never fabricate `${kind}:${findingId}`. Registry ids are index-based, so such
+    // an id could never match a real gap and would silently create a phantom entry.
+    return null;
+  }
+  if (target.kind === 'context' && target.field) return `context:${target.field}`;
+  return null;
+}
+
+/**
+ * Builds the authoritative, backend-owned gap registry for a brief. Gap ids are
+ * deterministic (`missing:<index>`, `unclear:<index>`, `context:<field>`) and are
+ * resolved from persisted `findingId` targets as well as legacy `index` targets.
+ * Only gaps the completion guard already cares about are listed, so the model is
+ * never asked to classify irrelevant findings.
+ */
+export function buildGapRegistry({ findings, clarificationQuestions = [] } = {}) {
+  const registry = new Map();
+  if (!findings) return [];
+
+  const addGap = ({ gapId, kind, topic, description, impact, questionId, priority }) => {
+    if (!gapId || !topic) return;
+    const existing = registry.get(gapId);
+    if (existing) {
+      if (questionId && !existing.questionIds.includes(questionId)) {
+        existing.questionIds.push(questionId);
+      }
+      if (impact === 'high') existing.impact = 'high';
+      if (!existing.description && description) existing.description = description;
+      return;
+    }
+    registry.set(gapId, {
+      gapId,
+      kind,
+      topic: String(topic),
+      description: String(description || ''),
+      impact: impact || 'high',
+      priority: priority || 'high',
+      questionIds: questionId ? [questionId] : [],
+    });
+  };
+
+  (findings.missing || []).forEach((m, idx) => {
+    if (!isMaterialGap(m.topic, m.reason)) return;
+    addGap({
+      gapId: `missing:${idx}`,
+      kind: 'missing',
+      topic: m.topic,
+      description: m.reason,
+      impact: 'high',
+    });
+  });
+
+  (findings.unclear || []).forEach((u, idx) => {
+    if (!isMaterialGap(u.statement, u.ambiguity || '')) return;
+    addGap({
+      gapId: `unclear:${idx}`,
+      kind: 'unclear',
+      topic: u.statement,
+      description: u.ambiguity,
+      impact: 'high',
+    });
+  });
+
+  for (const q of clarificationQuestions) {
+    if (q.priority !== 'high') continue;
+    const gapId = resolveTargetGapId(q.target, findings);
+    if (!gapId) continue;
+    let topic = q.question;
+    let description = q.rationale || q.question;
+    if (q.target?.kind === 'missing' || q.target?.kind === 'unclear') {
+      const list = q.target.kind === 'missing' ? findings.missing : findings.unclear;
+      const idx = findFindingIndex(list, q.target.findingId);
+      if (idx >= 0) {
+        topic = q.target.kind === 'missing' ? list[idx].topic : list[idx].statement;
+        description =
+          (q.target.kind === 'missing' ? list[idx].reason : list[idx].ambiguity) || description;
+      }
+    }
+    addGap({
+      gapId,
+      kind: q.target?.kind || 'context',
+      topic,
+      description,
+      impact: 'high',
+      questionId: q.id,
+      priority: q.priority,
+    });
+  }
+
+  return [...registry.values()];
+}
+
+/**
+ * Recomputes the authoritative structured status for every registry gap.
+ *
+ * H-04: status is monotonic. Once a gap reaches a terminal decision (`resolved` or
+ * `declined`), a later evaluation cannot regress it to `unresolved`/`deferred` (or swap
+ * a resolution for a decline). Non-terminal progress is still allowed, so an unevaluated,
+ * unresolved or deferred gap can later be resolved or declined. Gaps never evaluated
+ * stay `unresolved`.
+ */
+export function summarizeGapStatuses({ gapRegistry = [], turns = [] } = {}) {
+  const statuses = new Map();
+  for (const gap of gapRegistry) {
+    statuses.set(gap.gapId, {
+      ...gap,
+      status: 'unresolved',
+      evaluated: false,
+      evidenceQuote: null,
+      evidenceClauseIndices: [],
+      supportingFactIds: [],
+      reasoning: null,
+      turnNumber: null,
+      questionId: null,
+      answer: null,
+    });
+  }
+
+  for (const t of turns) {
+    for (const ev of t.gapEvaluations || []) {
+      const entry = statuses.get(ev.gapId);
+      if (!entry) continue;
+      // Terminal decisions are final for the session; ignore later regressions.
+      if (entry.status === 'resolved' || entry.status === 'declined') continue;
+      entry.status = ev.status;
+      entry.evaluated = true;
+      entry.evidenceQuote = ev.evidenceQuote ?? null;
+      entry.evidenceClauseIndices = ev.evidenceClauseIndices ?? [];
+      entry.supportingFactIds = ev.supportingFactIds ?? [];
+      entry.reasoning = ev.reasoning ?? null;
+      entry.turnNumber = t.turnNumber ?? null;
+      entry.questionId = t.questionId ?? null;
+      entry.answer = t.answer ?? null;
+    }
+  }
+
+  return [...statuses.values()];
+}
+
+/**
+ * Validates model-proposed per-gap classifications. The backend is authoritative:
+ * unknown ids are dropped, resolved gaps need distinct confirmed facts plus verbatim
+ * evidence from this answer, declines/deferrals require explicit language, and vague
+ * answers can neither resolve nor decline.
+ */
+function validateGapClassifications({
+  rawEvaluations = [],
+  gapRegistry = [],
+  extractedFacts = [],
+  answer,
+  answerAssessment,
+}) {
+  const registryById = new Map(gapRegistry.map((g) => [g.gapId, g]));
+  const answerClauses = segmentClientAnswer(answer);
+  const usedFactIndices = new Set();
+  const seenGapIds = new Set();
+  const accepted = [];
+
+  for (const raw of rawEvaluations) {
+    if (!raw || !raw.gapId || seenGapIds.has(raw.gapId)) continue;
+    if (!registryById.has(raw.gapId)) continue;
+    seenGapIds.add(raw.gapId);
+
+    let status = raw.status;
+    let supportingFactIndices = [
+      ...new Set(raw.supportingFactIndices || []),
+    ].filter((i) => Number.isInteger(i) && i >= 0 && i < extractedFacts.length);
+
+    // Evidence is fail-closed: a supplied quote must appear verbatim in THIS answer,
+    // and every supplied clause index must point at a real clause of THIS answer.
+    // Invalid evidence downgrades the classification instead of being discarded while
+    // the remaining (possibly unrelated) evidence still resolves the gap (H-02).
+    const rawClauseIndices = [...new Set(raw.evidenceClauseIndices || [])];
+    const evidenceClauseIndices = rawClauseIndices.filter(
+      (i) => Number.isInteger(i) && i >= 0 && i < answerClauses.length
+    );
+    const suppliedQuote =
+      typeof raw.evidenceQuote === 'string' ? raw.evidenceQuote.trim() : '';
+    const quoteIsVerbatim =
+      suppliedQuote.length > 0 && String(answer || '').includes(suppliedQuote);
+    const quoteIsFabricated = suppliedQuote.length > 0 && !quoteIsVerbatim;
+    const clauseIndexIsInvalid = evidenceClauseIndices.length !== rawClauseIndices.length;
+    const invalidEvidenceSupplied = quoteIsFabricated || clauseIndexIsInvalid;
+    const evidenceQuote = quoteIsVerbatim ? suppliedQuote : undefined;
+    const hasVerbatimEvidence = quoteIsVerbatim || evidenceClauseIndices.length > 0;
+
+    if (status === 'resolved') {
+      const assessmentAllowsResolution =
+        answerAssessment === 'clear' || answerAssessment === 'incomplete';
+      const confirmedIndices = supportingFactIndices.filter(
+        (i) => extractedFacts[i]?.status === 'confirmed' && !usedFactIndices.has(i)
+      );
+      const gapEntry = registryById.get(raw.gapId);
+      const gapEvidenceText = resolveGapEvidence({
+        evidenceQuote,
+        evidenceClauseIndices,
+        answerClauses,
+      });
+      // H-01: verbatim evidence that is unrelated to the gap cannot resolve it, and
+      // neither can an unrelated confirmed fact. Both must be about the gap.
+      const evidenceIsRelevant = isTopicallyRelevantToGap(gapEntry, gapEvidenceText);
+      const factIsRelevant = confirmedIndices.some((i) =>
+        isTopicallyRelevantToGap(gapEntry, extractedFacts[i]?.statement)
+      );
+      if (
+        !assessmentAllowsResolution ||
+        confirmedIndices.length === 0 ||
+        !hasVerbatimEvidence ||
+        invalidEvidenceSupplied ||
+        !evidenceIsRelevant ||
+        !factIsRelevant
+      ) {
+        status = 'unresolved';
+        supportingFactIndices = [];
+      } else {
+        for (const i of confirmedIndices) usedFactIndices.add(i);
+        supportingFactIndices = confirmedIndices;
+      }
+    } else if (status === 'declined' || status === 'deferred') {
+      // H-03: terminal decisions must be proven by evidence cited for THIS gap.
+      // A decline/deferral phrase elsewhere in the turn is not enough. Association
+      // with the gap comes from the model citing this evidence for this gap; broader
+      // semantic relevance of resolved evidence is validated separately (H-01).
+      const evidenceSupplied =
+        Boolean(evidenceQuote) || evidenceClauseIndices.length > 0;
+      const gapEvidence = resolveGapEvidence({
+        evidenceQuote,
+        evidenceClauseIndices,
+        answerClauses,
+      });
+      const gapSignal = detectDecisionSignal(gapEvidence);
+      const assessmentAllowsDecision =
+        answerAssessment !== 'vague' && answerAssessment !== 'contradictory';
+
+      if (!evidenceSupplied || !assessmentAllowsDecision) {
+        status = 'unresolved';
+      } else if (status === 'declined') {
+        if (gapSignal.deferral) {
+          status = 'deferred';
+        } else if (!gapSignal.decline) {
+          status = 'unresolved';
+        }
+      } else if (!gapSignal.deferral) {
+        status = 'unresolved';
+      }
+      supportingFactIndices = [];
+    } else {
+      status = 'unresolved';
+      supportingFactIndices = [];
+    }
+
+    accepted.push({
+      gapId: raw.gapId,
+      status,
+      evidenceClauseIndices,
+      ...(evidenceQuote ? { evidenceQuote } : {}),
+      supportingFactIds:
+        status === 'resolved'
+          ? supportingFactIndices.map((i) => extractedFacts[i].id)
+          : [],
+      reasoning: raw.reasoning,
+    });
+  }
+
+  return accepted;
+}
+
+/**
+ * Legacy turns have no per-gap evidence fields, so a declined gap id is associated with
+ * its answer only when the answer text is topically about that backend-owned gap. This is
+ * an association gate for legacy decline authority, not the evidence-relevance validation
+ * applied to resolved gaps (H-01).
+ */
+function isGapAssociatedWithText(gap, text) {
+  if (!gap) return false;
+  const topicText = `${gap.topic || ''} ${gap.description || ''}`.trim();
+  if (!topicText || !String(text || '').trim()) return false;
+  return isTopicCoveredByText(topicText, [text]);
+}
+
+/**
+ * Legacy structured ids (resolvedGapIds/declinedGapIds) evaluated with the historical
+ * turn-level gates. Used only for sessions that never emitted per-gap evaluations.
+ */
+export function collectLegacyGapOutcomes(turns = [], gapRegistry = []) {
+  const registryById = new Map((gapRegistry || []).map((g) => [g.gapId, g]));
+  const resolved = new Set();
+  const declined = new Set();
+  for (const t of turns) {
+    const hasConfirmedFact = (t.extractedFacts || []).some((f) => f.status === 'confirmed');
+    const isClearOrIncomplete = t.answerAssessment === 'clear' || t.answerAssessment === 'incomplete';
+    if (hasConfirmedFact && isClearOrIncomplete) {
+      for (const gid of t.resolvedGapIds || []) resolved.add(gid);
+    }
+
+    // Legacy sessions have no per-gap evidence, so a decline is only honoured when the
+    // turn itself contains explicit refusal language. Association with a specific gap
+    // still requires backend metadata for that gap: an unknown/unregistered gap id fails
+    // closed rather than authorising a decline (H-03).
+    const signal = detectDecisionSignal(t.answer || '');
+    const declinesAllowed =
+      String(t.answer || '').trim().length > 0 &&
+      t.answerAssessment !== 'contradictory' &&
+      t.answerAssessment !== 'vague' &&
+      signal.decline &&
+      !signal.deferral;
+    if (declinesAllowed) {
+      for (const gid of t.declinedGapIds || []) {
+        const gap = registryById.get(gid);
+        if (!gap) continue;
+        if (!isGapAssociatedWithText(gap, t.answer)) continue;
+        declined.add(gid);
+      }
+    }
+  }
+  return { resolved, declined };
 }
 
 /**
@@ -227,23 +654,61 @@ function reconcileDeveloperGaps({
   confirmedFromInterview = [],
   turns = [],
   unresolvedItems = [],
+  gapStatuses = null,
+  gapRegistry = [],
+  structured = false,
 }) {
   if (!findings) return [];
 
-  const confirmedTexts = confirmedFromInterview.map((f) => f.statement);
-  const verifiedResolvedGapIds = new Set();
-  const verifiedDeclinedGapIds = new Set();
-
-  for (const t of turns) {
-    const hasConfirmedFact = (t.extractedFacts || []).some((f) => f.status === 'confirmed');
-    const isClearOrIncomplete = t.answerAssessment === 'clear' || t.answerAssessment === 'incomplete';
-    if (hasConfirmedFact && isClearOrIncomplete) {
-      for (const gid of t.resolvedGapIds || []) verifiedResolvedGapIds.add(gid);
+  // Structured mode: the backend's per-gap statuses are authoritative. No keyword
+  // or synonym matching is used; gaps without a structured evaluation stay open.
+  if (structured) {
+    const additions = [];
+    const confirmedTexts = confirmedFromInterview.map((f) => f.statement);
+    for (const gap of gapStatuses || []) {
+      if (gap.status !== 'unresolved' && gap.status !== 'deferred') continue;
+      // M-02: restore the legacy confirmed-topics fallback for gaps the model never
+      // evaluated. A gap the model explicitly left unresolved is authoritative and is
+      // NOT closed by keyword overlap alone; fail-closed review wins there.
+      if (!gap.evaluated && isTopicCoveredByText(gap.topic, confirmedTexts)) continue;
+      // M-03: when a gap is already tracked (same id or a similar raw topic), merge the
+      // backend metadata into that item instead of dropping it on dedupe.
+      const tracked =
+        unresolvedItems.find(
+          (u) =>
+            u.gapId === gap.gapId ||
+            isSimilarStatement(u.topic, gap.topic, 0.6)
+        ) ||
+        additions.find(
+          (a) => a.gapId === gap.gapId || isSimilarStatement(a.topic, gap.topic, 0.6)
+        );
+      if (tracked) {
+        if (!tracked.gapId) tracked.gapId = gap.gapId;
+        if (!tracked.resolutionStatus) tracked.resolutionStatus = gap.status;
+        if (gap.impact === 'high') tracked.impact = 'high';
+        if (!tracked.reasoning && gap.reasoning) tracked.reasoning = gap.reasoning;
+        if (!tracked.evidenceQuote && gap.evidenceQuote) {
+          tracked.evidenceQuote = gap.evidenceQuote;
+        }
+        continue;
+      }
+      additions.push({
+        id: crypto.randomUUID(),
+        gapId: gap.gapId,
+        topic: gap.topic,
+        status: 'awaiting_client_clarification',
+        resolutionStatus: gap.status,
+        impact: gap.impact || 'high',
+        ...(gap.reasoning ? { reasoning: gap.reasoning } : {}),
+        ...(gap.evidenceQuote ? { evidenceQuote: gap.evidenceQuote } : {}),
+      });
     }
-    if (String(t.answer || '').trim().length > 0 && t.answerAssessment !== 'contradictory') {
-      for (const gid of t.declinedGapIds || []) verifiedDeclinedGapIds.add(gid);
-    }
+    return additions;
   }
+
+  const confirmedTexts = confirmedFromInterview.map((f) => f.statement);
+  const { resolved: verifiedResolvedGapIds, declined: verifiedDeclinedGapIds } =
+    collectLegacyGapOutcomes(turns, gapRegistry);
 
   const candidateGaps = [];
 
@@ -251,29 +716,27 @@ function reconcileDeveloperGaps({
   for (const q of clarificationQuestions) {
     if (q.priority !== 'high') continue;
     let topic = q.question;
-    let gapId = null;
-    if (q.target?.kind === 'missing' && findings.missing?.[q.target.index]) {
-      topic = findings.missing[q.target.index].topic;
-      gapId = `missing:${q.target.index}`;
-    } else if (q.target?.kind === 'unclear' && findings.unclear?.[q.target.index]) {
-      topic = findings.unclear[q.target.index].statement;
-      gapId = `unclear:${q.target.index}`;
-    } else if (q.target?.kind === 'context' && q.target?.field) {
-      gapId = `context:${q.target.field}`;
+    const gapId = resolveTargetGapId(q.target, findings);
+    if (q.target?.kind === 'missing' || q.target?.kind === 'unclear') {
+      const list = q.target.kind === 'missing' ? findings.missing : findings.unclear;
+      const idx = findFindingIndex(list, q.target.findingId);
+      if (idx >= 0) {
+        topic = q.target.kind === 'missing' ? list[idx].topic : list[idx].statement;
+      }
     }
     candidateGaps.push({ topic, gapId, impact: 'high' });
   }
 
   // 2. High-impact missing findings (even if clarificationQuestions omitted them)
   (findings.missing || []).forEach((m, idx) => {
-    if (isCriticalOrHighImpactGap(m.topic, m.reason)) {
+    if (isMaterialGap(m.topic, m.reason)) {
       candidateGaps.push({ topic: m.topic, gapId: `missing:${idx}`, impact: 'high' });
     }
   });
 
   // 3. Important standalone unclear findings (e.g., ambiguous auth, pricing, scope, compliance)
   (findings.unclear || []).forEach((u, idx) => {
-    if (isCriticalOrHighImpactGap(u.statement, u.ambiguity || '')) {
+    if (isMaterialGap(u.statement, u.ambiguity || '')) {
       candidateGaps.push({ topic: u.statement, gapId: `unclear:${idx}`, impact: 'high' });
     }
   });
@@ -348,6 +811,7 @@ export function validateAndAdvanceInterviewTurn({
   }
 
   const ai = check.data;
+  const gapRegistry = buildGapRegistry({ findings, clarificationQuestions });
   const existingTurns = session.turns ?? [];
   const currentQ = session.currentQuestion;
   const currentTurnNumber = currentQ?.turnNumber ?? existingTurns.length + 1;
@@ -449,6 +913,21 @@ export function validateAndAdvanceInterviewTurn({
     };
   });
 
+  // 3b. Per-gap semantic classifications: backend validates ids, evidence and
+  // terminal states. Unknown ids are ignored and cannot affect any other gap.
+  const gapEvaluations = validateGapClassifications({
+    rawEvaluations: ai.gapEvaluations,
+    gapRegistry,
+    extractedFacts,
+    answer,
+    answerAssessment: ai.answerAssessment,
+  });
+  const hasStructuredEvaluations = gapEvaluations.length > 0;
+  const structuredGapMode =
+    existingTurns.some(
+      (t) => Array.isArray(t.gapEvaluations) && t.gapEvaluations.length > 0
+    ) || hasStructuredEvaluations;
+
   // 4. Grounded deliverable suggestions validation
   const validSuggestedDeliverables = [];
   for (const d of ai.reportSummary.suggestedDeliverables) {
@@ -489,8 +968,13 @@ export function validateAndAdvanceInterviewTurn({
     answerAssessment: ai.answerAssessment,
     assessmentNote: ai.assessmentNote,
     extractedFacts,
-    resolvedGapIds: ai.resolvedGapIds ?? [],
-    declinedGapIds: ai.declinedGapIds ?? [],
+    gapEvaluations,
+    resolvedGapIds: hasStructuredEvaluations
+      ? gapEvaluations.filter((g) => g.status === 'resolved').map((g) => g.gapId)
+      : ai.resolvedGapIds ?? [],
+    declinedGapIds: hasStructuredEvaluations
+      ? gapEvaluations.filter((g) => g.status === 'declined').map((g) => g.gapId)
+      : ai.declinedGapIds ?? [],
   };
 
   const nextTurns = [...existingTurns, newTurn];
@@ -522,6 +1006,21 @@ export function validateAndAdvanceInterviewTurn({
           evidenceQuote: f.evidenceQuote,
           evidenceQuotes: [quoteEntry],
         });
+      }
+    }
+  }
+
+  // Backend-authoritative per-gap statuses. For structured sessions, legacy ids
+  // recorded on old turns are honoured only for gaps with no structured evaluation.
+  const gapStatuses = summarizeGapStatuses({ gapRegistry, turns: nextTurns });
+  if (structuredGapMode) {
+    const legacyOutcomes = collectLegacyGapOutcomes(nextTurns, gapRegistry);
+    for (const gap of gapStatuses) {
+      if (gap.evaluated) continue;
+      if (legacyOutcomes.resolved.has(gap.gapId)) {
+        gap.status = 'resolved';
+      } else if (legacyOutcomes.declined.has(gap.gapId)) {
+        gap.status = 'declined';
       }
     }
   }
@@ -569,13 +1068,16 @@ export function validateAndAdvanceInterviewTurn({
   const isFinishing =
     reachedMaxTurns || ai.decision === 'complete' || !ai.nextQuestion || forceCompleteDueToDuplicate;
 
-  if (isFinishing && findings) {
+  if (findings && (structuredGapMode || isFinishing)) {
     const gapAdditions = reconcileDeveloperGaps({
       findings,
       clarificationQuestions,
       confirmedFromInterview,
       turns: nextTurns,
       unresolvedItems,
+      gapStatuses: structuredGapMode ? gapStatuses : null,
+      gapRegistry,
+      structured: structuredGapMode,
     });
     for (const add of gapAdditions) {
       unresolvedItems.push(add);
@@ -686,6 +1188,7 @@ export function validateAndAdvanceInterviewTurn({
     confirmedFromInterview,
     stillUnresolved,
     unresolvedItems,
+    gapStatuses,
     aiRecommendations: nextRecommendations,
     ...(Object.keys(mergedInsights).length > 0 ? { additionalInsights: mergedInsights } : {}),
     rejectedSuggestionKeys: session.report?.rejectedSuggestionKeys ?? [],

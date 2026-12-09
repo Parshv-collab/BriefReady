@@ -441,6 +441,7 @@ export function createInterviewRouter({
           turns: activeSession.turns ?? [],
           currentQuestion: activeSession.currentQuestion,
           answer: inputCheck.data.answer,
+          clarificationQuestions: ctx.clarificationQuestions ?? [],
         });
       };
 

@@ -1,4 +1,8 @@
-import { segmentClientAnswer } from '../validators/interviewValidator.js';
+import {
+  buildGapRegistry,
+  segmentClientAnswer,
+  summarizeGapStatuses,
+} from '../validators/interviewValidator.js';
 
 const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1';
 const DEFAULT_MODEL = 'nvidia/nemotron-3.5-bolt-e4b';
@@ -200,8 +204,16 @@ RULES:
    - "ask_next": ONLY when a genuinely client-dependent business decision, preference, budget, timeline, or open finding/clarification question cannot reasonably be inferred. Ask ONE plain-language question that has NOT been asked or answered already, prioritizing high-impact unresolved requirements without forcing unnecessary filler questions. NEVER repeat any question from turns or currentQuestion. Consolidate related uncertainties into a single clear question.
    - Finish as soon as satisfied (e.g., 5 questions is fine if everything is clear — do not stretch with filler questions), BUT before setting "complete", you MUST ask ONE final wrap-up question (if not already asked in turns) inviting the client to share anything else they still want to add (e.g., "Before we wrap up, is there anything else about your project, budget, timeline, or expectations you'd like to share?").
    - "complete": ONLY after the client has answered that final wrap-up question (or confirmed they have nothing else to add) and no material gaps remain. Set nextQuestion to null.
-5. Keep originalRequest and intakeContext separate from client-confirmed facts.
-6. In reportSummary:
+5. Structured gap evaluation (authoritative):
+   - You are given gapRegistry: backend-owned gaps with exact gapId, topic and description. NEVER invent or alter gapIds.
+   - For EVERY gap in gapRegistry, output exactly one entry in gapEvaluations.
+   - "resolved": ONLY when THIS answer directly settles the gap. Cite supportingFactIndices pointing to extractedFacts entries whose final guidance is status "confirmed", plus verbatim evidenceClauseIndices and/or evidenceQuote from THIS answer. Never reuse the same fact to resolve two different gaps.
+   - "declined": ONLY when the client explicitly refuses the requirement in this answer (e.g. "no", "not needed", "don't need it"). Never infer a decline from a related word appearing in the answer.
+   - "deferred": ONLY when the client postpones the decision ("later", "next phase", "not now"). A deferred gap stays open; it is NOT a decline.
+   - "unresolved": use whenever the gap is not clearly settled, declined or deferred, or the evidence is insufficient.
+   - Decide from meaning, not keyword overlap. A related word alone must never resolve or decline a gap.
+6. Keep originalRequest and intakeContext separate from client-confirmed facts.
+7. In reportSummary:
    - "stillUnresolved": ONLY genuinely unresolved client/commercial blockers (concise, non-duplicate; remove any item already answered in turns).
    - "unresolvedItems": prioritized list of remaining items with { "topic", "status": "critical_blocker" | "awaiting_client_clarification", "impact": "high" | "medium" | "low" }. Do NOT mark minor design/tech choices as "critical_blocker".
    - "aiRecommendations": practical BA recommendations for incomplete/implementation details with { "category", "recommendation", "rationale", "impact": "high" | "medium" | "low", "status": "ai_resolved" | "awaiting_freelancer_decision", "basedOn" }. Clearly AI-proposed, never client-confirmed.
@@ -215,6 +227,9 @@ REQUIRED JSON SHAPE:
   "answerAssessment": "clear" | "vague" | "contradictory" | "incomplete",
   "assessmentNote": "...",
   "decision": "ask_next" | "complete",
+  "gapEvaluations": [
+    { "gapId": "<exact id from gapRegistry>", "status": "resolved" | "declined" | "deferred" | "unresolved", "evidenceClauseIndices": [0], "evidenceQuote": "optional exact substring of the answer", "supportingFactIndices": [0], "reasoning": "..." }
+  ],
   "nextQuestion": null | {
     "question": "...",
     "plainExplanation": "...",
@@ -245,7 +260,13 @@ export async function startInterviewQuestion({
   );
   return callNvidiaNimJson({
     systemPrompt: INTERVIEW_START_PROMPT,
-    userPayload: { originalRequest, intakeContext: cleanContext, findings, clarificationQuestions },
+    userPayload: {
+      originalRequest,
+      intakeContext: cleanContext,
+      findings,
+      clarificationQuestions,
+      gapRegistry: buildGapRegistry({ findings, clarificationQuestions }),
+    },
     defaultTimeoutMs: ANALYSIS_TIMEOUT_MS,
   });
 }
@@ -260,11 +281,19 @@ export async function evaluateInterviewTurn({
   turns,
   currentQuestion,
   answer,
+  clarificationQuestions = [],
 }) {
   const answerClauses = segmentClientAnswer(answer);
   const cleanContext = Object.fromEntries(
     Object.entries(intakeContext || {}).filter(([, v]) => v !== null && v !== undefined && v !== '')
   );
+  const gapRegistry = buildGapRegistry({ findings, clarificationQuestions });
+  // M-04: provider parity with Gemini — NIM receives the authoritative previous gap
+  // statuses too, so a gap already settled (or declined) is never re-litigated blindly.
+  const previousGapStatuses = summarizeGapStatuses({
+    gapRegistry,
+    turns: turns || [],
+  }).map((g) => ({ gapId: g.gapId, status: g.status }));
   return callNvidiaNimJson({
     systemPrompt: INTERVIEW_TURN_PROMPT,
     userPayload: {
@@ -275,6 +304,8 @@ export async function evaluateInterviewTurn({
       currentQuestion,
       answer,
       answerClauses,
+      gapRegistry,
+      previousGapStatuses,
     },
     defaultTimeoutMs: ANALYSIS_TIMEOUT_MS,
   });

@@ -112,7 +112,11 @@ test('Fix 2: declinedGapIds marks gap declined without creating confirmed requir
       },
     }),
     session: baseSession(),
-    answer: 'We are an informational site only and will not store any patient data.',
+    // H-03: a declinedGapId is only honoured when the client's ANSWER actually
+    // addresses the gap. The previous fixture declined the HIPAA gap while never
+    // mentioning it, which is precisely the unsafe turn-scoped decline being fixed.
+    answer:
+      'No, we do not need a HIPAA Business Associate Agreement — we are an informational site only and will not store any patient data.',
     idempotencyKey: 'f2-3',
     strict: false,
     findings: FINDINGS,

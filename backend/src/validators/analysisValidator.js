@@ -306,6 +306,8 @@ export function validateAndAssembleBrief({
     });
   }
 
+  // Gap ids are derived from each question's persisted `target` at interview time
+  // (buildGapRegistry). L-01: no shadow `gapId` is written onto clarification questions.
   const deliverables = ai.editableBrief.deliverables.map((d) => ({
     id: crypto.randomUUID(),
     title: d.title,
@@ -358,11 +360,13 @@ export function validateAndAssembleBrief({
 export function validateDeliverableSources(
   deliverables,
   existingBrief,
-  confirmedInterviewFacts = []
+  confirmedInterviewFacts = [],
+  aiRecommendationIds = []
 ) {
   const confirmedOriginalIds = new Set(
     (existingBrief.findings?.confirmed ?? []).map((c) => c.id)
   );
+  const recommendationIds = new Set(aiRecommendationIds);
   const confirmedClarifiedIds = new Set([
     ...(existingBrief.clarifiedFacts ?? [])
       .filter((f) => f.status === 'confirmed')
@@ -382,6 +386,13 @@ export function validateDeliverableSources(
       throw new ValidationGateError(
         'INVALID_DELIVERABLE_SOURCE',
         `Deliverable "${d.title}" references an unconfirmed or unknown clarified fact (${d.sourceId}).`,
+        400
+      );
+    }
+    if (d.sourceType === 'ai_recommendation' && !recommendationIds.has(d.sourceId)) {
+      throw new ValidationGateError(
+        'INVALID_DELIVERABLE_SOURCE',
+        `Deliverable "${d.title}" references an unknown AI recommendation (${d.sourceId}).`,
         400
       );
     }

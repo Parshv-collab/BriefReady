@@ -1,6 +1,13 @@
 import { GoogleGenAI } from '@google/genai';
-import { loadFullKnowledgeLibrary } from '../training/knowledgeRetriever.js';
-import { segmentClientAnswer } from '../validators/interviewValidator.js';
+import {
+  EXPECTED_ACTIVE_LESSONS,
+  loadFullKnowledgeLibrary,
+} from '../training/knowledgeRetriever.js';
+import {
+  buildGapRegistry,
+  segmentClientAnswer,
+  summarizeGapStatuses,
+} from '../validators/interviewValidator.js';
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
@@ -54,6 +61,11 @@ export function buildDeveloperToClientHandover(
 
   return {
     originalClientRequest: briefContext.originalRequest,
+    gapTrackingVersion: 2,
+    gapRegistry: buildGapRegistry({
+      findings,
+      clarificationQuestions: briefContext.clarificationQuestions || [],
+    }),
     latestApprovedBrief: {
       title: editable.title || briefContext.projectTitle || 'Project Brief',
       summary: editable.summary || '',
@@ -121,6 +133,7 @@ export async function runDeveloperAnalysisWithGemini(
   const ai = geminiClientProvider();
   const { lessons, libraryMetadata } = await loadFullKnowledgeLibrary({
     repository: knowledgeRepository,
+    expectedMinCount: EXPECTED_ACTIVE_LESSONS,
   });
 
   const cleanContext = Object.fromEntries(
@@ -187,6 +200,7 @@ export async function startInterviewWithGemini(
   const ai = geminiClientProvider();
   const { lessons, libraryMetadata } = await loadFullKnowledgeLibrary({
     repository: knowledgeRepository,
+    expectedMinCount: EXPECTED_ACTIVE_LESSONS,
   });
 
   const cleanContext = Object.fromEntries(
@@ -220,6 +234,7 @@ export async function startInterviewWithGemini(
       intakeContext: cleanContext,
       findings,
       clarificationQuestions,
+      gapRegistry: buildGapRegistry({ findings, clarificationQuestions }),
     }),
   });
 
@@ -246,6 +261,7 @@ export async function ensureClientInteractionOnOpen({
   const ai = geminiClientProvider();
   const { lessons, libraryMetadata } = await loadFullKnowledgeLibrary({
     repository: knowledgeRepository,
+    expectedMinCount: EXPECTED_ACTIVE_LESSONS,
   });
 
   const handover = buildDeveloperToClientHandover(briefContext, lessons, libraryMetadata);
@@ -342,12 +358,22 @@ async function ensureActiveOrRecoveredInteraction({
   // Genuine expiry or missing interaction -> reconstruct from Supabase authoritative state + full knowledge library
   const { lessons, libraryMetadata } = await loadFullKnowledgeLibrary({
     repository: knowledgeRepository,
+    expectedMinCount: EXPECTED_ACTIVE_LESSONS,
   });
 
   const baseHandover =
     session.handoverContext || buildDeveloperToClientHandover(briefContext, lessons, libraryMetadata);
+  // L-03: sessions created before gap tracking persisted a handover without a
+  // gapRegistry (or with an empty one). Recovery must rebuild the authoritative
+  // registry from the brief context so the model can still classify every gap.
+  const recoveryGapRegistry = buildGapRegistry({
+    findings: briefContext.findings,
+    clarificationQuestions: briefContext.clarificationQuestions || [],
+  });
   const handoverForRecovery = {
     ...baseHandover,
+    gapTrackingVersion: 2,
+    gapRegistry: recoveryGapRegistry,
     libraryMetadata,
     sharedReasoningLessons: lessons.map((l) => ({
       id: l.id,
@@ -375,7 +401,13 @@ async function ensureActiveOrRecoveredInteraction({
       question: t.question,
       answer: t.answer,
       answerAssessment: t.answerAssessment,
+      gapEvaluations: t.gapEvaluations || [],
     })),
+    gapRegistry: recoveryGapRegistry,
+    previousGapStatuses: summarizeGapStatuses({
+      gapRegistry: recoveryGapRegistry,
+      turns: session.turns || [],
+    }).map((g) => ({ gapId: g.gapId, status: g.status })),
     confirmedFromInterview: session.report?.confirmedFromInterview || [],
     stillUnresolved: session.report?.stillUnresolved || [],
     currentQuestion: session.currentQuestion,
@@ -415,12 +447,25 @@ export async function continueClientInterviewWithGemini({
       ai,
     });
 
-  // Subsequent turns rely on previous_interaction_id context retention and do NOT resend the full library
+  // Subsequent turns rely on previous_interaction_id context retention and do NOT
+  // resend the full library. The authoritative gap registry and prior statuses are
+  // resent every turn so gap ids never have to be guessed.
+  const gapRegistry = buildGapRegistry({
+    findings: briefContext.findings,
+    clarificationQuestions: briefContext.clarificationQuestions || [],
+  });
+  const previousGapStatuses = summarizeGapStatuses({
+    gapRegistry,
+    turns: session.turns || [],
+  }).map((g) => ({ gapId: g.gapId, status: g.status }));
+
   const turnInput = {
     instructions: turnPromptInstructions,
     currentQuestion: session.currentQuestion,
     clientAnswer: answer,
     answerClauses: segmentClientAnswer(answer),
+    gapRegistry,
+    previousGapStatuses,
   };
 
   const nextInteraction = await ai.interactions.create({
