@@ -1,0 +1,403 @@
+{
+  "scenarioId": "scn_straightforward",
+  "label": "2. Straightforward Bakery Marketing Website",
+  "condition": "Test_A_Baseline",
+  "model": "gemini-3.1-flash-lite",
+  "lessonsInjectedCount": 0,
+  "totalMs": 77220,
+  "apiCallsCount": 9,
+  "usageLog": [
+    {
+      "op": "interactions.create",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 24513,
+      "hasPrevId": false,
+      "inputChars": 4689,
+      "usage": {
+        "total_tokens": 1721,
+        "total_input_tokens": 1125,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 1125
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 596,
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1125
+      }
+    },
+    {
+      "op": "interactions.create",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 1035,
+      "hasPrevId": false,
+      "inputChars": 2383,
+      "usage": {
+        "total_tokens": 641,
+        "total_input_tokens": 548,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 548
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 93,
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 548
+      }
+    },
+    {
+      "op": "interactions.create",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 3405,
+      "hasPrevId": false,
+      "inputChars": 4540,
+      "usage": {
+        "total_tokens": 1263,
+        "total_input_tokens": 1169,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 1169
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 94,
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1169
+      }
+    },
+    {
+      "op": "interactions.create",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 1254,
+      "hasPrevId": false,
+      "inputChars": 1482,
+      "usage": {
+        "total_tokens": 343,
+        "total_input_tokens": 308,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 308
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 35,
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 308
+      }
+    },
+    {
+      "op": "interactions.create",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 17923,
+      "hasPrevId": true,
+      "inputChars": 7175,
+      "usage": {
+        "total_tokens": 3470,
+        "total_input_tokens": 2913,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 2913
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 557,
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 2913
+      }
+    },
+    {
+      "op": "interactions.create",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 1607,
+      "hasPrevId": false,
+      "inputChars": 1907,
+      "usage": {
+        "total_tokens": 435,
+        "total_input_tokens": 403,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 403
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 32,
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 403
+      }
+    },
+    {
+      "op": "interactions.create",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 6107,
+      "hasPrevId": true,
+      "inputChars": 7318,
+      "usage": {
+        "total_tokens": 5610,
+        "total_input_tokens": 5172,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 5172
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 438,
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 5172
+      }
+    },
+    {
+      "op": "interactions.create",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 1455,
+      "hasPrevId": false,
+      "inputChars": 2201,
+      "usage": {
+        "total_tokens": 501,
+        "total_input_tokens": 468,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 468
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 33,
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 468
+      }
+    },
+    {
+      "op": "interactions.create",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 5085,
+      "hasPrevId": true,
+      "inputChars": 7109,
+      "usage": {
+        "total_tokens": 7568,
+        "total_input_tokens": 7258,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 7258
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 310,
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 7258
+      }
+    }
+  ],
+  "developerAnalysis": {
+    "title": "Local Bakery 1-Page Website",
+    "confirmedCount": 3,
+    "unclearCount": 0,
+    "missingCount": 2,
+    "clarificationQuestionsCount": 2,
+    "findings": {
+      "confirmed": [
+        {
+          "id": "c1",
+          "statement": "The project is a 1-page static marketing website for a local bakery.",
+          "sourceQuote": "We need a clean 1-page static marketing website for our local bakery with four sections: Hero, Menu, Opening Hours"
+        },
+        {
+          "id": "c2",
+          "statement": "The website must include four sections: Hero, Menu, Opening Hours, and Contact Form.",
+          "sourceQuote": "We need a clean 1-page static marketing website for our local bakery with four sections: Hero, Menu, Opening Hours"
+        },
+        {
+          "id": "c3",
+          "statement": "All text content and photographs are ready for use in a Google Doc.",
+          "sourceQuote": "All copy and photos are already finalized in a Google Doc."
+        }
+      ],
+      "unclear": [],
+      "missing": [
+        {
+          "id": "m1",
+          "topic": "Domain and Hosting",
+          "reason": "It is not specified who will provide the domain name, purchase hosting, or handle the deployment of the static files."
+        },
+        {
+          "id": "m2",
+          "topic": "Contact Form Destination",
+          "reason": "The system needs to know where the form submissions should be sent (e.g., an email address or a specific service)."
+        }
+      ]
+    },
+    "clarificationQuestions": [
+      {
+        "id": "q1",
+        "priority": "high",
+        "question": "Do you already have a domain name registered, and do you have a preference for which hosting service should host the website?",
+        "rationale": "I need to know the hosting environment to determine how to deploy the static files once the site is ready.",
+        "target": {
+          "kind": "missing",
+          "findingId": "m1"
+        }
+      },
+      {
+        "id": "q2",
+        "priority": "high",
+        "question": "Which email address should receive the messages submitted through the contact form?",
+        "rationale": "I need a destination address to ensure the contact form successfully transmits messages to your team.",
+        "target": {
+          "kind": "missing",
+          "findingId": "m2"
+        }
+      }
+    ]
+  },
+  "interview": {
+    "firstQuestion": "When people fill out that contact form on the site, where should those messages land so you don't miss any orders or questions?",
+    "turnsCount": 3,
+    "turns": [
+      {
+        "turnNumber": 1,
+        "questionAsked": "When people fill out that contact form on the site, where should those messages land so you don't miss any orders or questions?",
+        "simulatedClientAnswer": "Those messages should go directly to hello@portlandbakes.example so we can check them along with our regular business emails. That covers everything I need for the form.",
+        "answerAssessment": "clear",
+        "extractedFactsCount": 1,
+        "decision": "in_progress",
+        "nextQuestion": "Since this is a static website, we'll need a place for it to live on the internet and a web address (a domain) for customers to find you—do you already have those sorted out, or would you like some help getting them set up?"
+      },
+      {
+        "turnNumber": 2,
+        "questionAsked": "Since this is a static website, we'll need a place for it to live on the internet and a web address (a domain) for customers to find you—do you already have those sorted out, or would you like some help getting them set up?",
+        "simulatedClientAnswer": "We already own portlandbakes.example and are happy with simple static hosting, so we don't need extra help there. That covers everything I need.",
+        "answerAssessment": "clear",
+        "extractedFactsCount": 2,
+        "decision": "in_progress",
+        "nextQuestion": "Before we wrap up, is there anything else about your project, budget, timeline, or expectations you'd like to share?"
+      },
+      {
+        "turnNumber": 3,
+        "questionAsked": "Before we wrap up, is there anything else about your project, budget, timeline, or expectations you'd like to share?",
+        "simulatedClientAnswer": "We're hoping to have the site live in about two weeks to coincide with our anniversary. Everything else is straightforward, so we're ready to get started.",
+        "answerAssessment": "clear",
+        "extractedFactsCount": 1,
+        "decision": "completed",
+        "nextQuestion": null
+      }
+    ],
+    "finalStatus": "completed",
+    "report": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-12-09T10:23:18.227Z",
+      "totalTurns": 3,
+      "confirmedFromInterview": [
+        {
+          "id": "07549d24-47cc-4cd3-a683-df9471d68a8d",
+          "turnId": "cae0da17-0ec0-4ea3-a279-ee6e806def4e",
+          "turnNumber": 1,
+          "statement": "Contact form submissions should be sent to hello@portlandbakes.example.",
+          "evidenceQuote": "Those messages should go directly to hello@portlandbakes.example so we can check them along with our regular business emails.",
+          "evidenceQuotes": [
+            {
+              "turnId": "cae0da17-0ec0-4ea3-a279-ee6e806def4e",
+              "turnNumber": 1,
+              "quote": "Those messages should go directly to hello@portlandbakes.example so we can check them along with our regular business emails."
+            }
+          ]
+        },
+        {
+          "id": "e6512d90-39db-4094-969f-4ac208282aff",
+          "turnId": "5925528c-3488-46b9-a0c1-55a61e816ac1",
+          "turnNumber": 2,
+          "statement": "The client owns the domain portlandbakes.example.",
+          "evidenceQuote": "We already own portlandbakes.example and are happy with simple static hosting",
+          "evidenceQuotes": [
+            {
+              "turnId": "5925528c-3488-46b9-a0c1-55a61e816ac1",
+              "turnNumber": 2,
+              "quote": "We already own portlandbakes.example and are happy with simple static hosting"
+            }
+          ]
+        },
+        {
+          "id": "0eec23a6-0100-45e4-bf2b-91de3296e2e2",
+          "turnId": "5925528c-3488-46b9-a0c1-55a61e816ac1",
+          "turnNumber": 2,
+          "statement": "The client prefers simple static hosting and does not require assistance with hosting setup.",
+          "evidenceQuote": "We already own portlandbakes.example and are happy with simple static hosting",
+          "evidenceQuotes": [
+            {
+              "turnId": "5925528c-3488-46b9-a0c1-55a61e816ac1",
+              "turnNumber": 2,
+              "quote": "We already own portlandbakes.example and are happy with simple static hosting"
+            }
+          ]
+        },
+        {
+          "id": "03b5d824-dd9d-47f9-aa8c-d8eac2ddae06",
+          "turnId": "59f01e87-4cd9-4af3-929e-3e829f06005d",
+          "turnNumber": 3,
+          "statement": "The project target deadline is in approximately two weeks.",
+          "evidenceQuote": "We're hoping to have the site live in about two weeks to coincide with our anniversary.",
+          "evidenceQuotes": [
+            {
+              "turnId": "59f01e87-4cd9-4af3-929e-3e829f06005d",
+              "turnNumber": 3,
+              "quote": "We're hoping to have the site live in about two weeks to coincide with our anniversary."
+            }
+          ]
+        }
+      ],
+      "stillUnresolved": [],
+      "unresolvedItems": [],
+      "aiRecommendations": [
+        {
+          "id": "c69efc44-7a50-47cb-866e-b1ac6ba27132",
+          "category": "Hosting",
+          "recommendation": "Use a specialized static hosting service like Netlify or Vercel.",
+          "rationale": "These platforms offer excellent free tiers for simple, static sites and provide fast, reliable delivery for bakery content.",
+          "impact": "medium",
+          "status": "awaiting_freelancer_decision",
+          "basedOn": "Project is a static marketing website."
+        },
+        {
+          "id": "f507ebe8-a36d-46d0-a9bf-c1965cd72f60",
+          "category": "Hosting",
+          "recommendation": "Use a standard static host like Netlify or GitHub Pages.",
+          "rationale": "Client requested 'simple static hosting'; these services are the industry standard for low-maintenance, static sites.",
+          "impact": "low",
+          "status": "ai_resolved",
+          "basedOn": "Client request for simple static hosting."
+        }
+      ],
+      "rejectedSuggestionKeys": [],
+      "pendingBriefSuggestions": {
+        "title": "Local Bakery 1-Page Website",
+        "summary": "Development of a 1-page static marketing website for a local bakery featuring a Hero section, Menu, Opening Hours, and a Contact Form with submission redirection to a designated email. The project is to be completed within a two-week timeline.",
+        "deliverables": [
+          {
+            "id": "f5c46b5c-d597-4e27-9c82-122c22eda0a0",
+            "title": "Contact Form Integration",
+            "notes": "Configure contact form to route submissions to hello@portlandbakes.example.",
+            "sourceType": "client_clarification",
+            "sourceFactId": "07549d24-47cc-4cd3-a683-df9471d68a8d"
+          }
+        ]
+      }
+    }
+  }
+}

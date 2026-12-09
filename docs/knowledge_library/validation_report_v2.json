@@ -1,0 +1,772 @@
+{
+  "generatedAt": "2026-12-09T09:52:40.628Z",
+  "reviewType": "Second semantic & reasoning-quality review",
+  "counts": {
+    "v1ConsolidatedCount": 101,
+    "v2ConsolidatedCount": 90,
+    "generalLessons": 28,
+    "domainLessons": 62,
+    "semanticMergesPerformed": 4,
+    "pureTechnicalPrescriptionsRemoved": 4,
+    "prescriptiveLessonsSoftened": 46
+  },
+  "qualityChecks": {
+    "allSourceIdsVerified": true,
+    "uniqueScenarioIdsCovered": 380,
+    "singleScenarioAbove078Count": 0,
+    "remainingPrescriptiveHits": 0
+  },
+  "proposedMerges": [
+    {
+      "mergedFrom": [
+        "lesson-006",
+        "lesson-029"
+      ],
+      "newTitle": "Clarify Data Types, Jurisdiction, and Regulatory Applicability Before Scoping Compliance",
+      "scenarioCount": 48,
+      "justification": "Merged lesson-006 and lesson-029 because both express the identical regulatory-applicability reasoning principle; retained as general (domain_tags: []) so it guides all intake conversations regardless of domain."
+    },
+    {
+      "mergedFrom": [
+        "lesson-016",
+        "lesson-082",
+        "lesson-096",
+        "lesson-009"
+      ],
+      "newTitle": "Verify Physical Environment, Site Constraints, and Hardware Readiness Before Software Scoping",
+      "scenarioCount": 7,
+      "justification": "Merged lesson-016, lesson-082, lesson-096, and lesson-009 because all four address verifying physical environment, site conditions, and hardware dependencies before committing to software solutions or schedules."
+    },
+    {
+      "mergedFrom": [
+        "lesson-002",
+        "lesson-083",
+        "lesson-092"
+      ],
+      "newTitle": "Clarify Abstract or Metaphorical Visual Goals Before Proposing Technical Stacks",
+      "scenarioCount": 59,
+      "justification": "Merged lesson-002, lesson-083, and lesson-092 because all three express the general aesthetic/metaphor-to-UI clarification principle; kept lesson-085 separate for e-commerce checkout/commerce stability."
+    },
+    {
+      "mergedFrom": [
+        "lesson-060",
+        "lesson-087"
+      ],
+      "newTitle": "Guide Scope Prioritization in Fixed-Grant Nonprofit and Academic Projects",
+      "scenarioCount": 4,
+      "justification": "Merged lesson-060 and lesson-087 because both address managing scope creep under rigid grant/nonprofit/academic funding constraints."
+    }
+  ],
+  "removedTechnical": [
+    {
+      "originalId": "lesson-047",
+      "title": "Low-Latency Fintech Shared Memory and gRPC Transport Architecture",
+      "reason": "Pure low-level transport implementation prescription (C++ shared memory, lock-free queues, gRPC) rather than reusable business-analysis reasoning."
+    },
+    {
+      "originalId": "lesson-053",
+      "title": "Implementing Check-Before-Create Idempotency for Non-Idempotent APIs",
+      "reason": "Pure middleware coding prescription (\"Check-Before-Create\" HTTP POST pattern) rather than client-facing requirement reasoning."
+    },
+    {
+      "originalId": "lesson-073",
+      "title": "Distinguishing Provider Retry Windows from Internal State Retention",
+      "reason": "Pure backend webhook retention configuration detail (72-hour DB retention) rather than reusable intake reasoning."
+    },
+    {
+      "originalId": "lesson-074",
+      "title": "Enforcing Database-Level Constraints for Idempotency Concurrency",
+      "reason": "Pure SQL/database schema prescription (UNIQUE constraint on idempotency column) rather than business-analysis reasoning."
+    }
+  ],
+  "retainedDistinctSummary": [
+    {
+      "originalId": "lesson-001",
+      "title": "Surface Budget, Scope, and Timeline Conflicts with Phased Options",
+      "scope": "general",
+      "scenarioCount": 53,
+      "confidence": 0.92,
+      "reason": "Retained distinct from mid-conversation pivots (lesson-008); fixed duplicated text to focus on initial budget/scope/timeline mismatches."
+    },
+    {
+      "originalId": "lesson-003",
+      "title": "Acknowledge Off-Topic Tangents Briefly and Check for Embedded Constraints",
+      "scope": "general",
+      "scenarioCount": 66,
+      "confidence": 0.9,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-004",
+      "title": "Assess Legacy Data Formats, Quality, and Migration Risks Early",
+      "scope": "general",
+      "scenarioCount": 7,
+      "confidence": 0.86,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-005",
+      "title": "Avoid Unnecessary Questions When Requirements Are Clear and Non-Blocking",
+      "scope": "general",
+      "scenarioCount": 40,
+      "confidence": 0.88,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-007",
+      "title": "Explain Underlying Technical and AI Boundaries in Plain Language",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-008",
+      "title": "Clarify Impact and Phasing Options for Mid-Conversation Scope Changes and Pivots",
+      "scope": "general",
+      "scenarioCount": 8,
+      "confidence": 0.92,
+      "reason": "Retained distinct for mid-conversation scope additions and strategic direction reversals."
+    },
+    {
+      "originalId": "lesson-010",
+      "title": "Decouple Raw Asset Preparation from Core Development",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.85,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-011",
+      "title": "Surface Compliance Prerequisites Early in Regulated Domains",
+      "scope": "domain",
+      "scenarioCount": 4,
+      "confidence": 0.85,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-012",
+      "title": "Explain Technical Boundaries Behind Live-Data Expectations",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.85,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-013",
+      "title": "Accommodate Legacy Identifiers Without Disrupting Operations",
+      "scope": "domain",
+      "scenarioCount": 3,
+      "confidence": 0.85,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-014",
+      "title": "Clarifying Sudden Mid-Conversation Direction Changes",
+      "scope": "domain",
+      "scenarioCount": 3,
+      "confidence": 0.8,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-015",
+      "title": "Clarifying Regulatory Applicability Before Accepting Security Shortcuts",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.76,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-017",
+      "title": "Manage Spontaneous Scope Expansion Caused by Competitor Comparisons",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-018",
+      "title": "Reconcile Contradictory Data Sovereignty and Calculation Method Requirements",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-019",
+      "title": "Codify Intuitive Taxonomies and Unwritten Rules Before Architecture",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-020",
+      "title": "Identify and Address Contradictory Compliance and Transparency Requirements",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-021",
+      "title": "Surface Hidden Enterprise Integration and Middleware Constraints in Short Timelines",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-022",
+      "title": "Balance Healthcare FHIR Integration Complexity with Mobile Platform Scope",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-023",
+      "title": "Structure Hybrid Legacy-Modern Rollouts for Mission-Driven Nonprofits",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-024",
+      "title": "Pivot Unrealistic Industrial RPA Goals Into Assistive Data Scripts",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-025",
+      "title": "Establish Governance Models to Balance Departmental Autonomy with Statewide Consistency",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-026",
+      "title": "Map Unclear Technical Terminology Before Committing Architecture",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.88,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-027",
+      "title": "Deconstruct Decentralized Trust Models Versus Legacy Compatibility Realities",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-028",
+      "title": "Manage Luxury Brand Prestige Bias Against Practical Software Maintenance",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-030",
+      "title": "Resolving Latency Contradictions with Infrastructure Realities",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-031",
+      "title": "Establishing Source of Truth Hierarchies for Batch and Legacy Systems",
+      "scope": "domain",
+      "scenarioCount": 3,
+      "confidence": 0.88,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-032",
+      "title": "Surface Hidden Technical Dependencies Behind 'Simple' Requests",
+      "scope": "general",
+      "scenarioCount": 4,
+      "confidence": 0.88,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-033",
+      "title": "Educating Clients on AI and Automation Prerequisites",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.88,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-034",
+      "title": "Separating Tactical Feature Scope from High-Level Metaphors",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.88,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-035",
+      "title": "Prioritizing Constraints and Data Readiness Before Technical Stack Selection",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.88,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-036",
+      "title": "Industrial Automation & CNC Tolerance and Fail-Safe Scoping",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-037",
+      "title": "Macroeconomic Data Pipeline Latency vs. Publication Frequency Alignment",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-038",
+      "title": "Loyalty App Receipt OCR vs. Unified POS Integration Strategy",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-039",
+      "title": "Travel Itinerary Builder GDS Integration Depth and Scope Separation",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-040",
+      "title": "Payment Rails Certification vs. Internal Sandbox Demo Verification",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-041",
+      "title": "Higher Education LMS Procurement Compliance and HECVAT/SOC 2 Validation",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-042",
+      "title": "Nonprofit Data Migration Integrity and Pre-Migration Cleaning Sprints",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-043",
+      "title": "Nonprofit Volunteer and Donor Wish List Direct-Payment Transparency",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-044",
+      "title": "AI Ethics Audits: Reconciling Qualitative Human Feedback with Quantitative Metrics",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-045",
+      "title": "Enterprise HRIS Integration and Multi-Database Legacy ETL Risks",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-046",
+      "title": "Agricultural NDVI Image Processing and Multicopter Data Alignment",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-048",
+      "title": "Isolate Financial Engineering and Quantitative Models from UI Presentation Latency",
+      "scope": "domain",
+      "scenarioCount": 4,
+      "confidence": 0.88,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-049",
+      "title": "Establish Hybrid Data Models and Isolation for Edge-Cloud Industrial Systems",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-050",
+      "title": "Resolving Throughput vs. Ordering Conflicts in Serverless Queues",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-051",
+      "title": "Mitigating Poison Pill Risks in Infinite Retry Architectures",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-052",
+      "title": "Translating Vague Demographic Definitions into Dynamic Parameters",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-054",
+      "title": "Balancing Alert Fatigue with Operational Capacity in Exception Workflows",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-055",
+      "title": "Managing Speed Versus Depth Trade-Offs in Automated Vulnerability Scanners",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-056",
+      "title": "Protecting Timelines and Budgets Against Unsupplied Brand Assets",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-057",
+      "title": "Reconciling Statutory RFP requirements with Fixed Budget Constraints",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-058",
+      "title": "Resolving Data Silo Security Contradictions with RBAC and Aggregation Layers",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-059",
+      "title": "Establishing Standardized Baselines for Ambiguous Technical Definitions",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-061",
+      "title": "Discovering Missing Integration Specs for Legacy ERP Replacements",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-062",
+      "title": "Clarifying Native vs. Web Architecture for Contractual Background Device Constraints",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-063",
+      "title": "De-risking Feature Creep in High-Frequency Operational Add-Ons",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-064",
+      "title": "Providing Dual-Path UI Toggle Options for Volatile Expert Preferences",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-065",
+      "title": "Separating Technical Compliance from Political Risk in Regulatory Dashboards",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-066",
+      "title": "Preventing Feature Creep in Small-Scale Local Business Tools",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-067",
+      "title": "Managing Staging Handover Risks under Aggressive Deadlines",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-068",
+      "title": "Reframing Theoretical AI Bias and Privacy Impact Assessments (PIAs)",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-069",
+      "title": "Designing Waitlist Gateways for Paradoxical Exclusivity Requirements",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-070",
+      "title": "Auditing Technical Architecture Claims Before Voice and API Integration",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-071",
+      "title": "Structuring Global Entity Compliance across Independent Business Verticals",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-072",
+      "title": "Preserving Progress-Saving APIs in High-Stakes Educational Assessment MVPs",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-075",
+      "title": "Decoupling Real-Time Inception from Delayed ERP Batch Commitments",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-076",
+      "title": "Establishing Explicit Master-Source Rules with Manual Override Flags",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-077",
+      "title": "Preserving Offline-First Architecture Intuitiveness for Non-Technical Field Users",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-078",
+      "title": "Establishing Quantitative Baselines Prior to Workflow Automation",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-079",
+      "title": "Isolating Hardware Retrofitting Realities in Legacy Industrial Automation",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-080",
+      "title": "Challenging Heterogeneous Migration Feasibility Against Compressed Timelines",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-081",
+      "title": "Handling Contradictory Data Sources in System Integrations",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-084",
+      "title": "Uncovering Hidden Compliance Scope in Technical Workflows",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-085",
+      "title": "Bridging Abstract Aesthetic Desires with Concrete E-Commerce Architecture",
+      "scope": "domain",
+      "scenarioCount": 3,
+      "confidence": 0.88,
+      "reason": "Retained distinct from general aesthetic clarification (lesson-002) because it specifically protects e-commerce checkout/catalog stability."
+    },
+    {
+      "originalId": "lesson-086",
+      "title": "Condition-Checking Legal and DRM Boundaries in Reverse Engineering",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-088",
+      "title": "Aligning Cloud Infrastructure Complexity with Team Technical Literacy",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-089",
+      "title": "Navigating Healthcare Interoperability and Regulatory Realism",
+      "scope": "domain",
+      "scenarioCount": 4,
+      "confidence": 0.88,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-090",
+      "title": "Resolving Subjective Metric Ambiguity in Analytics Dashboards",
+      "scope": "general",
+      "scenarioCount": 4,
+      "confidence": 0.86,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-091",
+      "title": "Validating Vendor Lock-In and Hardware Dependencies in System Integrations",
+      "scope": "domain",
+      "scenarioCount": 4,
+      "confidence": 0.88,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-093",
+      "title": "Unpack Vague Superlatives into Measurable Functional Boundaries",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-094",
+      "title": "Establish Explicit Data Ownership in Cross-System Integrations",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-095",
+      "title": "Recommend Human-in-the-Loop Review Gates for Generative AI Automation",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-097",
+      "title": "Manage Cloud Cost Realities against Fixed Startup Budgets",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-098",
+      "title": "Separating Hosting Environment Compliance from Application Logic",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-099",
+      "title": "Balancing Operational Simplicity with Advanced Data Requirements",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.88,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-100",
+      "title": "Domain-Specific Industrial IoT & Time-Series Data Integrity Validation",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    },
+    {
+      "originalId": "lesson-101",
+      "title": "Domain-Specific Healthcare Inventory and RFID Scope Boundaries",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74,
+      "reason": "Distinct reusable reasoning principle supported by scenario evidence."
+    }
+  ]
+}

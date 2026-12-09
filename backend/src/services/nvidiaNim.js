@@ -5,7 +5,7 @@ const DEFAULT_MODEL = 'nvidia/nemotron-3.5-bolt-e4b';
 const DEFAULT_TIMEOUT_MS = 30000;
 const ANALYSIS_TIMEOUT_MS = 60000;
 
-const SYSTEM_PROMPT = `You are BriefReady, a requirements analyst that converts raw project requests into structured, strictly grounded JSON.
+export const SYSTEM_PROMPT = `You are BriefReady, a requirements analyst that converts raw project requests into structured, strictly grounded JSON.
 
 CRITICAL RULES:
 1. Return ONLY valid JSON matching the exact schema below. Do not include markdown fences or extra text.
@@ -89,7 +89,7 @@ REQUIRED JSON SHAPE:
   }
 }`;
 
-async function callNvidiaNimJson({
+export async function callNvidiaNimJson({
   systemPrompt,
   userPayload,
   defaultTimeoutMs = DEFAULT_TIMEOUT_MS,
@@ -160,7 +160,7 @@ async function callNvidiaNimJson({
   }
 }
 
-const INTERVIEW_START_PROMPT = `You are BriefReady's AI Project Partner having a warm, natural conversation with a client about their project.
+export const INTERVIEW_START_PROMPT = `You are BriefReady's AI Project Partner having a warm, natural conversation with a client about their project.
 
 RULES:
 1. Return ONLY valid JSON matching the exact schema below. Do not include markdown fences or extra text.
@@ -176,7 +176,7 @@ REQUIRED JSON SHAPE:
   "targetSummary": "short 2-5 word topic label"
 }`;
 
-const INTERVIEW_TURN_PROMPT = `You are BriefReady's AI Project Partner having a natural, thoughtful conversation with a client—one question at a time.
+export const INTERVIEW_TURN_PROMPT = `You are BriefReady's AI Project Partner having a natural, thoughtful conversation with a client—one question at a time.
 The client should feel like they are explaining their project to someone who genuinely understands what they mean and asks sensible follow-up questions, never like they are filling out a technical specification sheet.
 
 RULES:
@@ -196,8 +196,8 @@ RULES:
 4. Act as an experienced Business Analyst — minimize unresolved clutter:
    - Do NOT classify ordinary implementation details (initial sitemap/pages, lightweight 3D rendering stack, standard maintenance draft) as unresolved client questions. Instead, propose sensible defaults in "aiRecommendations" with a clear "rationale" and status "awaiting_freelancer_decision" (or "ai_resolved" for standard technical defaults).
    - When the client says "I don't know" or "up to you", help them decide by recommending a practical approach in "aiRecommendations" (or explaining options in your next question if a business choice is needed).
-   - Always check whether **budget** and **target deadline/timeline** are already established in originalRequest, intakeContext, or turns. If either is still missing, ask about it in plain, friendly language before wrapping up.
-   - "ask_next": ONLY when a genuinely client-dependent business decision, preference, budget, or timeline cannot reasonably be inferred. Ask ONE plain-language question that has NOT been asked or answered already. NEVER repeat any question from turns or currentQuestion. Consolidate related uncertainties into a single clear question.
+   - Always check whether **budget**, **target deadline/timeline**, and all important gaps from **findings.missing**, **findings.unclear**, and **clarificationQuestions** (high, medium, and context-targeted audience questions) are already resolved or explicitly declined before wrapping up. If any remain open, ask about them in plain, friendly language before setting "complete".
+   - "ask_next": ONLY when a genuinely client-dependent business decision, preference, budget, timeline, or open finding/clarification question cannot reasonably be inferred. Ask ONE plain-language question that has NOT been asked or answered already, prioritizing high-impact unresolved requirements without forcing unnecessary filler questions. NEVER repeat any question from turns or currentQuestion. Consolidate related uncertainties into a single clear question.
    - Finish as soon as satisfied (e.g., 5 questions is fine if everything is clear — do not stretch with filler questions), BUT before setting "complete", you MUST ask ONE final wrap-up question (if not already asked in turns) inviting the client to share anything else they still want to add (e.g., "Before we wrap up, is there anything else about your project, budget, timeline, or expectations you'd like to share?").
    - "complete": ONLY after the client has answered that final wrap-up question (or confirmed they have nothing else to add) and no material gaps remain. Set nextQuestion to null.
 5. Keep originalRequest and intakeContext separate from client-confirmed facts.
@@ -234,13 +234,18 @@ REQUIRED JSON SHAPE:
 /**
  * Generates the single opening interview question for a brief.
  */
-export async function startInterviewQuestion({ originalRequest, intakeContext, findings }) {
+export async function startInterviewQuestion({
+  originalRequest,
+  intakeContext,
+  findings,
+  clarificationQuestions = [],
+}) {
   const cleanContext = Object.fromEntries(
     Object.entries(intakeContext || {}).filter(([, v]) => v !== null && v !== undefined && v !== '')
   );
   return callNvidiaNimJson({
     systemPrompt: INTERVIEW_START_PROMPT,
-    userPayload: { originalRequest, intakeContext: cleanContext, findings },
+    userPayload: { originalRequest, intakeContext: cleanContext, findings, clarificationQuestions },
     defaultTimeoutMs: ANALYSIS_TIMEOUT_MS,
   });
 }

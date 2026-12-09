@@ -4,6 +4,10 @@ import {
   aiStartInterviewSchema,
 } from '../schemas/interviewSchemas.js';
 import {
+  extractSafeExtensions,
+  unwrapAiEnvelope,
+} from '../schemas/aiEnvelope.js';
+import {
   ValidationGateError,
   stripMarkdownFences,
 } from './analysisValidator.js';
@@ -113,7 +117,17 @@ export function validateAndBuildFirstQuestion(rawAiText) {
     );
   }
 
-  const check = aiStartInterviewSchema.safeParse(parsed);
+  const unwrapped = unwrapAiEnvelope(parsed, 'interview_start');
+  if (!unwrapped.valid) {
+    throw new ValidationGateError(
+      'AI_INCOMPLETE_SCHEMA',
+      unwrapped.error,
+      502,
+      unwrapped.details
+    );
+  }
+
+  const check = aiStartInterviewSchema.safeParse(unwrapped.payload);
   if (!check.success) {
     throw new ValidationGateError(
       'AI_INCOMPLETE_SCHEMA',
@@ -130,6 +144,165 @@ export function validateAndBuildFirstQuestion(rawAiText) {
   };
 }
 
+const TOPIC_STOPWORDS = new Set([
+  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'have', 'need', 'must',
+  'what', 'which', 'where', 'when', 'how', 'does', 'your', 'will', 'should',
+  'into', 'about', 'only', 'just', 'more', 'some', 'want', 'portal', 'system',
+  'site', 'website', 'project', 'client', 'users', 'user', 'data',
+]);
+
+const TOPIC_SYNONYMS = {
+  authentication: ['login', 'sign', 'signin', 'otp', 'mfa', 'sms', 'password', 'sso', '2fa', 'auth', 'passcode', 'verification', 'code'],
+  auth: ['login', 'sign', 'signin', 'otp', 'mfa', 'sms', 'password', 'sso', '2fa', 'authentication', 'passcode', 'verification', 'code', 'email'],
+  login: ['sign', 'signin', 'otp', 'mfa', 'sms', 'password', 'sso', '2fa', 'auth', 'authentication', 'code', 'email'],
+  security: ['hipaa', 'gdpr', 'encryption', 'compliance', 'ssl', 'tls', 'audit', 'baa', 'privacy'],
+  compliance: ['hipaa', 'gdpr', 'baa', 'pci', 'soc2', 'regulation', 'regulatory', 'privacy'],
+  payment: ['pay', 'gateway', 'stripe', 'paypal', 'invoice', 'billing', 'person', 'checkout', 'cash', 'card'],
+  destination: ['email', 'address', 'inbox', 'mailto', 'forward', 'recipient', 'send'],
+  hosting: ['host', 'netlify', 'vercel', 'aws', 'server', 'deploy', 'deployment', 'domain', 'dns'],
+  integration: ['api', 'sync', 'ehr', 'fhir', 'erp', 'crm', 'standalone', 'manual', 'pms'],
+  timeline: ['launch', 'deadline', 'date', 'week', 'weeks', 'month', 'november', 'october', '2026', '2027'],
+};
+
+function extractTopicTokens(text) {
+  const raw = String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !TOPIC_STOPWORDS.has(w));
+  const set = new Set(raw);
+  for (const w of raw) {
+    if (TOPIC_SYNONYMS[w]) {
+      for (const syn of TOPIC_SYNONYMS[w]) set.add(syn);
+    }
+  }
+  return set;
+}
+
+function isTopicCoveredByText(topicText, candidateTexts = []) {
+  const topicTokens = extractTopicTokens(topicText);
+  if (topicTokens.size === 0) return false;
+  for (const cand of candidateTexts) {
+    const candTokens = extractTopicTokens(cand);
+    let hits = 0;
+    for (const t of topicTokens) {
+      if (candTokens.has(t)) hits += 1;
+    }
+    if (hits >= 1 && (topicTokens.size <= 3 || hits >= 2 || [...topicTokens].some((t) => TOPIC_SYNONYMS[t] && candTokens.has(t)))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isExplicitlyDeclinedInTurns(topicText, turns = []) {
+  const declineRx = /\b(no|not needed|don't need|do not need|skip|exclude|without|phase 2|later|none|standalone|not required)\b/i;
+  for (const t of turns) {
+    const combined = `${t.question || ''} ${t.answer || ''}`;
+    if (declineRx.test(t.answer || '') && isTopicCoveredByText(topicText, [combined])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isCriticalOrHighImpactGap(topic, reason = '') {
+  const text = `${topic} ${reason}`.toLowerCase();
+  if (/\b(optional|nice to have|minor|cosmetic|font|color palette)\b/i.test(text)) {
+    return false;
+  }
+  return /\b(auth|authentication|login|security|compliance|hipaa|gdpr|payment|gateway|destination|email|integration|pms|ehr|hosting|domain|timeline|deadline|budget|scope|database|privacy)\b/i.test(
+    text
+  );
+}
+
+/**
+ * Reconciles developer-identified gaps against confirmed interview facts and explicit
+ * client declines before allowing interview completion. Never treats unapproved AI
+ * recommendations as resolved requirements.
+ */
+function reconcileDeveloperGaps({
+  findings,
+  clarificationQuestions = [],
+  confirmedFromInterview = [],
+  turns = [],
+  unresolvedItems = [],
+}) {
+  if (!findings) return [];
+
+  const confirmedTexts = confirmedFromInterview.map((f) => f.statement);
+  const verifiedResolvedGapIds = new Set();
+  const verifiedDeclinedGapIds = new Set();
+
+  for (const t of turns) {
+    const hasConfirmedFact = (t.extractedFacts || []).some((f) => f.status === 'confirmed');
+    const isClearOrIncomplete = t.answerAssessment === 'clear' || t.answerAssessment === 'incomplete';
+    if (hasConfirmedFact && isClearOrIncomplete) {
+      for (const gid of t.resolvedGapIds || []) verifiedResolvedGapIds.add(gid);
+    }
+    if (String(t.answer || '').trim().length > 0 && t.answerAssessment !== 'contradictory') {
+      for (const gid of t.declinedGapIds || []) verifiedDeclinedGapIds.add(gid);
+    }
+  }
+
+  const candidateGaps = [];
+
+  // 1. High-priority clarification questions mapped to their target finding/topic & deterministic gapId
+  for (const q of clarificationQuestions) {
+    if (q.priority !== 'high') continue;
+    let topic = q.question;
+    let gapId = null;
+    if (q.target?.kind === 'missing' && findings.missing?.[q.target.index]) {
+      topic = findings.missing[q.target.index].topic;
+      gapId = `missing:${q.target.index}`;
+    } else if (q.target?.kind === 'unclear' && findings.unclear?.[q.target.index]) {
+      topic = findings.unclear[q.target.index].statement;
+      gapId = `unclear:${q.target.index}`;
+    } else if (q.target?.kind === 'context' && q.target?.field) {
+      gapId = `context:${q.target.field}`;
+    }
+    candidateGaps.push({ topic, gapId, impact: 'high' });
+  }
+
+  // 2. High-impact missing findings (even if clarificationQuestions omitted them)
+  (findings.missing || []).forEach((m, idx) => {
+    if (isCriticalOrHighImpactGap(m.topic, m.reason)) {
+      candidateGaps.push({ topic: m.topic, gapId: `missing:${idx}`, impact: 'high' });
+    }
+  });
+
+  // 3. Important standalone unclear findings (e.g., ambiguous auth, pricing, scope, compliance)
+  (findings.unclear || []).forEach((u, idx) => {
+    if (isCriticalOrHighImpactGap(u.statement, u.ambiguity || '')) {
+      candidateGaps.push({ topic: u.statement, gapId: `unclear:${idx}`, impact: 'high' });
+    }
+  });
+
+  const additions = [];
+  for (const gap of candidateGaps) {
+    if (gap.gapId && (verifiedResolvedGapIds.has(gap.gapId) || verifiedDeclinedGapIds.has(gap.gapId))) {
+      continue;
+    }
+    if (isTopicCoveredByText(gap.topic, confirmedTexts)) continue;
+    if (isExplicitlyDeclinedInTurns(gap.topic, turns)) continue;
+
+    const alreadyTracked =
+      unresolvedItems.some((u) => isSimilarStatement(u.topic, gap.topic, 0.55) || isTopicCoveredByText(gap.topic, [u.topic])) ||
+      additions.some((a) => isSimilarStatement(a.topic, gap.topic, 0.55));
+    if (alreadyTracked) continue;
+
+    additions.push({
+      id: crypto.randomUUID(),
+      gapId: gap.gapId ?? undefined,
+      topic: gap.topic,
+      status: 'awaiting_client_clarification',
+      impact: gap.impact,
+    });
+  }
+
+  return additions;
+}
+
 /**
  * Validates the AI turn evaluation, enforces exact evidenceQuote provenance,
  * conservative fact classification, grounded deliverable rules, and deterministic reporting.
@@ -140,6 +313,8 @@ export function validateAndAdvanceInterviewTurn({
   answer,
   idempotencyKey,
   strict = true,
+  findings = null,
+  clarificationQuestions = [],
 }) {
   let parsed;
   try {
@@ -152,7 +327,17 @@ export function validateAndAdvanceInterviewTurn({
     );
   }
 
-  const check = aiEvaluateTurnSchema.safeParse(parsed);
+  const unwrapped = unwrapAiEnvelope(parsed, 'interview_turn');
+  if (!unwrapped.valid) {
+    throw new ValidationGateError(
+      'AI_INCOMPLETE_SCHEMA',
+      unwrapped.error,
+      502,
+      unwrapped.details
+    );
+  }
+
+  const check = aiEvaluateTurnSchema.safeParse(unwrapped.payload);
   if (!check.success) {
     throw new ValidationGateError(
       'AI_INCOMPLETE_SCHEMA',
@@ -304,6 +489,8 @@ export function validateAndAdvanceInterviewTurn({
     answerAssessment: ai.answerAssessment,
     assessmentNote: ai.assessmentNote,
     extractedFacts,
+    resolvedGapIds: ai.resolvedGapIds ?? [],
+    declinedGapIds: ai.declinedGapIds ?? [],
   };
 
   const nextTurns = [...existingTurns, newTurn];
@@ -379,6 +566,22 @@ export function validateAndAdvanceInterviewTurn({
     }
   }
 
+  const isFinishing =
+    reachedMaxTurns || ai.decision === 'complete' || !ai.nextQuestion || forceCompleteDueToDuplicate;
+
+  if (isFinishing && findings) {
+    const gapAdditions = reconcileDeveloperGaps({
+      findings,
+      clarificationQuestions,
+      confirmedFromInterview,
+      turns: nextTurns,
+      unresolvedItems,
+    });
+    for (const add of gapAdditions) {
+      unresolvedItems.push(add);
+    }
+  }
+
   const IMPACT_RANK = { high: 0, medium: 1, low: 2 };
   unresolvedItems.sort((a, b) => (IMPACT_RANK[a.impact] ?? 1) - (IMPACT_RANK[b.impact] ?? 1));
   const stillUnresolved = unresolvedItems.map((u) => u.topic);
@@ -440,6 +643,14 @@ export function validateAndAdvanceInterviewTurn({
       isSimilarStatement(existing.recommendation, rec.recommendation, 0.72)
     );
     if (!dup) {
+      const recExtensions = extractSafeExtensions(rec, [
+        'category',
+        'recommendation',
+        'rationale',
+        'impact',
+        'status',
+        'basedOn',
+      ]);
       nextRecommendations.push({
         id: crypto.randomUUID(),
         category: rec.category,
@@ -448,17 +659,35 @@ export function validateAndAdvanceInterviewTurn({
         impact: rec.impact ?? 'medium',
         status: rec.status ?? 'awaiting_freelancer_decision',
         basedOn: rec.basedOn ?? '',
+        ...(recExtensions ? { extensions: recExtensions } : {}),
       });
     }
   }
 
+  const reportExtensions = extractSafeExtensions(ai.reportSummary, [
+    'stillUnresolved',
+    'unresolvedItems',
+    'aiRecommendations',
+    'suggestedTitle',
+    'suggestedSummary',
+    'suggestedDeliverables',
+    'additionalInsights',
+  ]);
+  const mergedInsights = {
+    ...(session.report?.additionalInsights ?? {}),
+    ...(ai.reportSummary.additionalInsights ?? {}),
+    ...(reportExtensions ?? {}),
+  };
+
   const report = {
+    schemaVersion: unwrapped.schemaVersion,
     generatedAt: now,
     totalTurns: nextTurns.length,
     confirmedFromInterview,
     stillUnresolved,
     unresolvedItems,
     aiRecommendations: nextRecommendations,
+    ...(Object.keys(mergedInsights).length > 0 ? { additionalInsights: mergedInsights } : {}),
     rejectedSuggestionKeys: session.report?.rejectedSuggestionKeys ?? [],
     pendingBriefSuggestions: {
       title: ai.reportSummary.suggestedTitle,

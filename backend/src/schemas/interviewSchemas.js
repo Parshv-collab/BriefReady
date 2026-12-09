@@ -21,38 +21,43 @@ export const aiStartInterviewSchema = z
     plainExplanation: z.string().trim().min(5).max(600),
     priority: z.enum(['high', 'medium', 'low']),
     targetSummary: z.string().trim().min(2).max(300),
-  });
+  })
+  .passthrough();
 
-export const aiRecommendationSchema = z.object({
-  category: z.string().trim().min(2).max(100),
-  recommendation: z.string().trim().min(5).max(500),
-  rationale: z.string().trim().min(5).max(500),
-  impact: z.enum(['low', 'medium', 'high']).optional().default('medium'),
-  status: z
-    .enum(['ai_resolved', 'awaiting_freelancer_decision'])
-    .optional()
-    .default('awaiting_freelancer_decision'),
-  basedOn: z
-    .string()
-    .trim()
-    .max(300)
-    .nullable()
-    .optional()
-    .transform((v) => v ?? ''),
-});
+export const aiRecommendationSchema = z
+  .object({
+    category: z.string().trim().min(2).max(100),
+    recommendation: z.string().trim().min(5).max(500),
+    rationale: z.string().trim().min(5).max(500),
+    impact: z.enum(['low', 'medium', 'high']).optional().default('medium'),
+    status: z
+      .enum(['ai_resolved', 'awaiting_freelancer_decision'])
+      .optional()
+      .default('awaiting_freelancer_decision'),
+    basedOn: z
+      .string()
+      .trim()
+      .max(300)
+      .nullable()
+      .optional()
+      .transform((v) => v ?? ''),
+  })
+  .passthrough();
 
-export const unresolvedItemSchema = z.object({
-  topic: z.string().trim().min(3).max(400),
-  status: z
-    .enum([
-      'awaiting_client_clarification',
-      'critical_blocker',
-      'awaiting_freelancer_decision',
-    ])
-    .optional()
-    .default('awaiting_client_clarification'),
-  impact: z.enum(['low', 'medium', 'high']).optional().default('medium'),
-});
+export const unresolvedItemSchema = z
+  .object({
+    topic: z.string().trim().min(3).max(400),
+    status: z
+      .enum([
+        'awaiting_client_clarification',
+        'critical_blocker',
+        'awaiting_freelancer_decision',
+      ])
+      .optional()
+      .default('awaiting_client_clarification'),
+    impact: z.enum(['low', 'medium', 'high']).optional().default('medium'),
+  })
+  .passthrough();
 
 export const aiEvaluateTurnSchema = z
   .object({
@@ -72,6 +77,7 @@ export const aiEvaluateTurnSchema = z
               .optional()
               .transform((v) => (v === null || v === '' ? undefined : v)),
           })
+          .passthrough()
           .refine(
             (f) => f.evidenceClauseIndex !== undefined || Boolean(f.evidenceQuote),
             {
@@ -87,6 +93,8 @@ export const aiEvaluateTurnSchema = z
     answerAssessment: z.enum(['clear', 'vague', 'contradictory', 'incomplete']),
     assessmentNote: z.string().trim().min(3).max(600),
     decision: z.enum(['ask_next', 'complete']),
+    resolvedGapIds: z.array(z.string().trim().min(1).max(120)).max(20).optional().default([]),
+    declinedGapIds: z.array(z.string().trim().min(1).max(120)).max(20).optional().default([]),
     nextQuestion: aiStartInterviewSchema.nullable().optional().transform((v) => v ?? null),
     reportSummary: z
       .object({
@@ -109,11 +117,18 @@ export const aiEvaluateTurnSchema = z
                   .optional()
                   .transform((v) => (v ?? '').slice(0, 500)),
               })
+              .passthrough()
           )
           .max(20),
+        additionalInsights: z.record(z.string(), z.unknown()).optional(),
       })
-      .strict(),
-  });
+      .passthrough()
+      .refine(
+        (r) => !Object.prototype.hasOwnProperty.call(r, 'confirmedFromInterview'),
+        { message: 'AI cannot provide confirmedFromInterview directly.' }
+      ),
+  })
+  .passthrough();
 
 export const interviewSuggestionActionSchema = z
   .object({

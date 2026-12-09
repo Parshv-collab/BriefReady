@@ -17,11 +17,16 @@ import {
 } from '../validators/clarificationValidator.js';
 import { requireWorkspaceToken } from '../utils/workspaceToken.js';
 import { computeDashboardMetrics } from '../utils/dashboardMetrics.js';
+import { runDeveloperAnalysisWithGemini } from '../services/geminiInteractions.js';
+import { SYSTEM_PROMPT } from '../services/nvidiaNim.js';
 
 export function createBriefsRouter({
   repository,
   analyzeWithAI,
   processClarificationsWithAI,
+  knowledgeRepository = null,
+  geminiClientProvider = null,
+  useGeminiInteractions = false,
 }) {
   const router = Router();
 
@@ -54,10 +59,33 @@ export function createBriefsRouter({
         parsedInput.data.intakeContext ?? {}
       );
 
-      const rawAiText = await analyzeWithAI({
-        originalRequest: parsedInput.data.originalRequest,
-        intakeContext: normalizedContext,
-      });
+      let rawAiText;
+      let developerInteractionId = null;
+      let developerHistory = [];
+
+      if (geminiClientProvider || useGeminiInteractions) {
+        const geminiResult = await runDeveloperAnalysisWithGemini(
+          {
+            originalRequest: parsedInput.data.originalRequest,
+            intakeContext: normalizedContext,
+            knowledgeRepository,
+          },
+          {
+            ...(geminiClientProvider ? { geminiClientProvider } : {}),
+            systemPrompt: SYSTEM_PROMPT,
+          }
+        );
+        rawAiText = geminiResult.rawText;
+        developerInteractionId = geminiResult.developerInteractionId;
+        developerHistory = geminiResult.developerHistoryEntry
+          ? [geminiResult.developerHistoryEntry]
+          : [];
+      } else {
+        rawAiText = await analyzeWithAI({
+          originalRequest: parsedInput.data.originalRequest,
+          intakeContext: normalizedContext,
+        });
+      }
 
       const assembledBrief = validateAndAssembleBrief({
         rawAiText,
@@ -66,7 +94,14 @@ export function createBriefsRouter({
         clientLabel: parsedInput.data.clientLabel ?? null,
       });
 
-      const saved = await repository.createBrief(assembledBrief, req.ownerTokenHash);
+      const saved = await repository.createBrief(
+        {
+          ...assembledBrief,
+          developerInteractionId,
+          developerHistory,
+        },
+        req.ownerTokenHash
+      );
       return res.status(201).json(saved);
     } catch (error) {
       return next(error);

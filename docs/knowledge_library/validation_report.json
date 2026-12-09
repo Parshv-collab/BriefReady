@@ -1,0 +1,1434 @@
+{
+  "generatedAt": "2026-12-09T09:48:35.675Z",
+  "method": "Deterministic theme clustering + lexical Jaccard merge + strict provenance & confidence calibration",
+  "counts": {
+    "originalLessons": 178,
+    "consolidatedLessons": 101,
+    "generalLessons": 30,
+    "domainLessons": 71,
+    "mergedGroups": 8,
+    "retainedDistinctLessons": 93,
+    "removedLessons": 0,
+    "unaccountedRefs": 0
+  },
+  "provenanceValidation": {
+    "allSourceIdsVerifiedAgainstDataset": true,
+    "uniqueScenarioIdsCovered": 381,
+    "singleScenarioLessonsCount": 38,
+    "singleScenarioAbove078Count": 0
+  },
+  "recalibrationSummary": {
+    "totalRecalibrated": 73,
+    "recalibrations": [
+      {
+        "title": "Avoid Unnecessary Questions When Requirements Are Clear and Non-Blocking",
+        "memberCount": 16,
+        "scenarioCount": 40,
+        "originalAvgConfidence": 0.86,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Explain Underlying Technical and AI Boundaries in Plain Language",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.86,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Clarify Impact and Phasing Options for Mid-Conversation Scope Changes and Pivots",
+        "memberCount": 2,
+        "scenarioCount": 8,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.92
+      },
+      {
+        "title": "Verify Operational, Hardware, and Environmental Readiness Before Software Scoping",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.82,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Validate Physical and Environmental Readiness Before Scoping Infrastructure",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.88,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Reconcile Contradictory Data Sovereignty and Calculation Method Requirements",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.88,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Surface Hidden Enterprise Integration and Middleware Constraints in Short Timelines",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.88,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Balance Healthcare FHIR Integration Complexity with Mobile Platform Scope",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.86,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Pivot Unrealistic Industrial RPA Goals Into Assistive Data Scripts",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.86,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Establish Governance Models to Balance Departmental Autonomy with Statewide Consistency",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.86,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Map Unclear Technical Terminology Before Committing Architecture",
+        "memberCount": 1,
+        "scenarioCount": 3,
+        "originalAvgConfidence": 0.92,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Deconstruct Decentralized Trust Models Versus Legacy Compatibility Realities",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.84,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Manage Luxury Brand Prestige Bias Against Practical Software Maintenance",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.82,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Resolving Latency Contradictions with Infrastructure Realities",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.88,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Establishing Source of Truth Hierarchies for Batch and Legacy Systems",
+        "memberCount": 1,
+        "scenarioCount": 3,
+        "originalAvgConfidence": 0.95,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Surface Hidden Technical Dependencies Behind 'Simple' Requests",
+        "memberCount": 1,
+        "scenarioCount": 4,
+        "originalAvgConfidence": 0.9,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Educating Clients on AI and Automation Prerequisites",
+        "memberCount": 1,
+        "scenarioCount": 3,
+        "originalAvgConfidence": 0.9,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Separating Tactical Feature Scope from High-Level Metaphors",
+        "memberCount": 1,
+        "scenarioCount": 3,
+        "originalAvgConfidence": 0.92,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Prioritizing Constraints and Data Readiness Before Technical Stack Selection",
+        "memberCount": 1,
+        "scenarioCount": 3,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Travel Itinerary Builder GDS Integration Depth and Scope Separation",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.92,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Nonprofit Volunteer and Donor Wish List Direct-Payment Transparency",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Isolate Financial Engineering and Quantitative Models from UI Presentation Latency",
+        "memberCount": 1,
+        "scenarioCount": 4,
+        "originalAvgConfidence": 0.91,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Establish Hybrid Data Models and Isolation for Edge-Cloud Industrial Systems",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.93,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Resolving Throughput vs. Ordering Conflicts in Serverless Queues",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.95,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Mitigating Poison Pill Risks in Infinite Retry Architectures",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.93,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Translating Vague Demographic Definitions into Dynamic Parameters",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.9,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Implementing Check-Before-Create Idempotency for Non-Idempotent APIs",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.96,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Balancing Alert Fatigue with Operational Capacity in Exception Workflows",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.92,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Managing Speed Versus Depth Trade-Offs in Automated Vulnerability Scanners",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Protecting Timelines and Budgets Against Unsupplied Brand Assets",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.89,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Reconciling Statutory RFP Mandates with Fixed Budget Constraints",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.91,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Resolving Data Silo Security Contradictions with RBAC and Aggregation Layers",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Establishing Standardized Baselines for Ambiguous Technical Definitions",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.93,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Managing Scope Creep and Budget Reality in Nonprofit and Humanitarian Tech",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.95,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Discovering Missing Integration Specs for Legacy ERP Replacements",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Enforcing Native App Architectures for Contractual Background Device Constraints",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.97,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "De-risking Feature Creep in High-Frequency Operational Add-Ons",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Providing Dual-Path UI Toggle Options for Volatile Expert Preferences",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.9,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Separating Technical Compliance from Political Risk in Regulatory Dashboards",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.92,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Preventing Feature Creep in Small-Scale Local Business Tools",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.95,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Managing Staging Handover Risks under Aggressive Deadlines",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.91,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Reframing Theoretical AI Bias and Privacy Impact Assessments (PIAs)",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Designing Waitlist Gateways for Paradoxical Exclusivity Requirements",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.92,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Auditing Technical Architecture Claims Before Voice and API Integration",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.95,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Structuring Global Entity Compliance across Independent Business Verticals",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.93,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Preserving Progress-Saving APIs in High-Stakes Educational Assessment MVPs",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.96,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Distinguishing Provider Retry Windows from Internal State Retention",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Enforcing Database-Level Constraints for Idempotency Concurrency",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.95,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Decoupling Real-Time Inception from Delayed ERP Batch Commitments",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.96,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Establishing Explicit Master-Source Rules with Manual Override Flags",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.95,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Preserving Offline-First Architecture Intuitiveness for Non-Technical Field Users",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Establishing Quantitative Baselines Prior to Workflow Automation",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.91,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Isolating Hardware Retrofitting Realities in Legacy Industrial Automation",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.95,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Challenging Heterogeneous Migration Feasibility Against Compressed Timelines",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.97,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Handling Contradictory Data Sources in System Integrations",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.95,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Validating Physical and Environmental Constraints Before Recommending High-Tech Solutions",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Grounding Abstract Aesthetic Desires Into Concrete Technical Specifications",
+        "memberCount": 1,
+        "scenarioCount": 3,
+        "originalAvgConfidence": 0.9,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Uncovering Hidden Compliance Scope in Technical Workflows",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.85,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Bridging Abstract Aesthetic Desires with Concrete E-Commerce Architecture",
+        "memberCount": 1,
+        "scenarioCount": 3,
+        "originalAvgConfidence": 0.9,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Condition-Checking Legal and DRM Boundaries in Reverse Engineering",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.92,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Managing Scope Creep in Non-Profit and Academic Platform Redesigns",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.88,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Aligning Cloud Infrastructure Complexity with Team Technical Literacy",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.87,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Navigating Healthcare Interoperability and Regulatory Realism",
+        "memberCount": 1,
+        "scenarioCount": 4,
+        "originalAvgConfidence": 0.91,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Validating Vendor Lock-In and Hardware Dependencies in System Integrations",
+        "memberCount": 1,
+        "scenarioCount": 4,
+        "originalAvgConfidence": 0.89,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Unpack Vague Superlatives into Measurable Functional Boundaries",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.95,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Establish Explicit Data Ownership in Cross-System Integrations",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Enforce Human-in-the-Loop Gates for Generative AI Automation",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.96,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Validate Physical Infrastructure and Hardware Realities Before Software Estimation",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.92,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Manage Cloud Cost Realities against Fixed Startup Budgets",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.9,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Separating Hosting Environment Compliance from Application Logic",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.95,
+        "calibratedConfidence": 0.74
+      },
+      {
+        "title": "Balancing Operational Simplicity with Advanced Data Requirements",
+        "memberCount": 1,
+        "scenarioCount": 3,
+        "originalAvgConfidence": 0.89,
+        "calibratedConfidence": 0.88
+      },
+      {
+        "title": "Domain-Specific Industrial IoT & Time-Series Data Integrity Validation",
+        "memberCount": 1,
+        "scenarioCount": 2,
+        "originalAvgConfidence": 0.93,
+        "calibratedConfidence": 0.82
+      },
+      {
+        "title": "Domain-Specific Healthcare Inventory and RFID Scope Boundaries",
+        "memberCount": 1,
+        "scenarioCount": 1,
+        "originalAvgConfidence": 0.94,
+        "calibratedConfidence": 0.74
+      }
+    ]
+  },
+  "softenedPrescriptiveItems": [],
+  "merges": [
+    {
+      "id": "lesson-001",
+      "title": "Surface Budget, Scope, and Timeline Conflicts with Phased Options",
+      "mergedCount": 15,
+      "memberRefs": [
+        "b1_l4",
+        "b1_l6",
+        "b2_l3",
+        "b3_l5",
+        "b4_l4",
+        "b6_l5",
+        "b7_l1",
+        "b8_l5",
+        "b11_l2",
+        "b12_l2",
+        "b14_l4",
+        "b15_l5",
+        "b16_l10",
+        "b16_l15",
+        "b20_l8"
+      ],
+      "scenarioCount": 53
+    },
+    {
+      "id": "lesson-002",
+      "title": "Clarify Abstract or Metaphorical Goals Before Proposing Technical Stacks",
+      "mergedCount": 15,
+      "memberRefs": [
+        "b2_l1",
+        "b3_l1",
+        "b4_l12",
+        "b5_l3",
+        "b6_l1",
+        "b7_l4",
+        "b8_l1",
+        "b9_l2",
+        "b10_l2",
+        "b11_l1",
+        "b12_l1",
+        "b14_l1",
+        "b15_l1",
+        "b19_l4",
+        "b20_l2"
+      ],
+      "scenarioCount": 53
+    },
+    {
+      "id": "lesson-003",
+      "title": "Acknowledge Off-Topic Tangents Briefly and Check for Embedded Constraints",
+      "mergedCount": 18,
+      "memberRefs": [
+        "b2_l4",
+        "b3_l2",
+        "b4_l18",
+        "b5_l1",
+        "b6_l3",
+        "b7_l2",
+        "b8_l2",
+        "b9_l4",
+        "b10_l4",
+        "b11_l3",
+        "b12_l3",
+        "b13_l2",
+        "b14_l2",
+        "b15_l3",
+        "b16_l18",
+        "b17_l2",
+        "b19_l2",
+        "b20_l4"
+      ],
+      "scenarioCount": 66
+    },
+    {
+      "id": "lesson-004",
+      "title": "Assess Legacy Data Formats, Quality, and Migration Risks Early",
+      "mergedCount": 2,
+      "memberRefs": [
+        "b2_l5",
+        "b4_l16"
+      ],
+      "scenarioCount": 7
+    },
+    {
+      "id": "lesson-005",
+      "title": "Avoid Unnecessary Questions When Requirements Are Clear and Non-Blocking",
+      "mergedCount": 16,
+      "memberRefs": [
+        "b2_l6",
+        "b3_l4",
+        "b4_l20",
+        "b5_l4",
+        "b6_l4",
+        "b7_l5",
+        "b8_l4",
+        "b9_l6",
+        "b10_l5",
+        "b11_l6",
+        "b12_l6",
+        "b13_l5",
+        "b14_l5",
+        "b15_l4",
+        "b19_l5",
+        "b20_l7"
+      ],
+      "scenarioCount": 40
+    },
+    {
+      "id": "lesson-006",
+      "title": "Clarify Data Types, Jurisdiction, and Regulatory Applicability Before Asserting Compliance Rules",
+      "mergedCount": 13,
+      "memberRefs": [
+        "b3_l3",
+        "b4_l19",
+        "b7_l3",
+        "b8_l3",
+        "b9_l3",
+        "b10_l1",
+        "b11_l4",
+        "b12_l4",
+        "b13_l3",
+        "b14_l3",
+        "b15_l2",
+        "b17_l5",
+        "b18_l10"
+      ],
+      "scenarioCount": 38
+    },
+    {
+      "id": "lesson-008",
+      "title": "Clarify Impact and Phasing Options for Mid-Conversation Scope Changes and Pivots",
+      "mergedCount": 2,
+      "memberRefs": [
+        "b5_l5",
+        "b20_l3"
+      ],
+      "scenarioCount": 8
+    },
+    {
+      "id": "lesson-029",
+      "title": "Verifying Compliance Applicability Before Enforcing Regulations",
+      "mergedCount": 4,
+      "memberRefs": [
+        "b5_l2",
+        "b6_l2",
+        "b19_l3",
+        "b20_l5"
+      ],
+      "scenarioCount": 10
+    }
+  ],
+  "retainedSummary": [
+    {
+      "id": "lesson-007",
+      "title": "Explain Underlying Technical and AI Boundaries in Plain Language",
+      "ref": "b4_l7",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-009",
+      "title": "Verify Operational, Hardware, and Environmental Readiness Before Software Scoping",
+      "ref": "b10_l3",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-010",
+      "title": "Decouple Raw Asset Preparation from Core Development",
+      "ref": "b1_l1",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.85
+    },
+    {
+      "id": "lesson-011",
+      "title": "Surface Compliance Prerequisites Early in Regulated Domains",
+      "ref": "b1_l2",
+      "scope": "domain",
+      "scenarioCount": 4,
+      "confidence": 0.85
+    },
+    {
+      "id": "lesson-012",
+      "title": "Explain Technical Boundaries Behind Live-Data Expectations",
+      "ref": "b1_l3",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.85
+    },
+    {
+      "id": "lesson-013",
+      "title": "Accommodate Legacy Identifiers Without Disrupting Operations",
+      "ref": "b1_l5",
+      "scope": "domain",
+      "scenarioCount": 3,
+      "confidence": 0.85
+    },
+    {
+      "id": "lesson-014",
+      "title": "Clarifying Sudden Mid-Conversation Direction Changes",
+      "ref": "b2_l2",
+      "scope": "domain",
+      "scenarioCount": 3,
+      "confidence": 0.8
+    },
+    {
+      "id": "lesson-015",
+      "title": "Clarifying Regulatory Applicability Before Accepting Security Shortcuts",
+      "ref": "b2_l7",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.76
+    },
+    {
+      "id": "lesson-016",
+      "title": "Validate Physical and Environmental Readiness Before Scoping Infrastructure",
+      "ref": "b4_l1",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-017",
+      "title": "Manage Spontaneous Scope Expansion Caused by Competitor Comparisons",
+      "ref": "b4_l2",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-018",
+      "title": "Reconcile Contradictory Data Sovereignty and Calculation Method Requirements",
+      "ref": "b4_l3",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-019",
+      "title": "Codify Intuitive Taxonomies and Unwritten Rules Before Architecture",
+      "ref": "b4_l5",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-020",
+      "title": "Identify and Address Contradictory Compliance and Transparency Requirements",
+      "ref": "b4_l6",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-021",
+      "title": "Surface Hidden Enterprise Integration and Middleware Constraints in Short Timelines",
+      "ref": "b4_l8",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-022",
+      "title": "Balance Healthcare FHIR Integration Complexity with Mobile Platform Scope",
+      "ref": "b4_l9",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-023",
+      "title": "Structure Hybrid Legacy-Modern Rollouts for Mission-Driven Nonprofits",
+      "ref": "b4_l10",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-024",
+      "title": "Pivot Unrealistic Industrial RPA Goals Into Assistive Data Scripts",
+      "ref": "b4_l11",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-025",
+      "title": "Establish Governance Models to Balance Departmental Autonomy with Statewide Consistency",
+      "ref": "b4_l13",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-026",
+      "title": "Map Unclear Technical Terminology Before Committing Architecture",
+      "ref": "b4_l14",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-027",
+      "title": "Deconstruct Decentralized Trust Models Versus Legacy Compatibility Realities",
+      "ref": "b4_l15",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-028",
+      "title": "Manage Luxury Brand Prestige Bias Against Practical Software Maintenance",
+      "ref": "b4_l17",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-030",
+      "title": "Resolving Latency Contradictions with Infrastructure Realities",
+      "ref": "b9_l1",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-031",
+      "title": "Establishing Source of Truth Hierarchies for Batch and Legacy Systems",
+      "ref": "b9_l5",
+      "scope": "domain",
+      "scenarioCount": 3,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-032",
+      "title": "Surface Hidden Technical Dependencies Behind 'Simple' Requests",
+      "ref": "b11_l5",
+      "scope": "general",
+      "scenarioCount": 4,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-033",
+      "title": "Educating Clients on AI and Automation Prerequisites",
+      "ref": "b12_l5",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-034",
+      "title": "Separating Tactical Feature Scope from High-Level Metaphors",
+      "ref": "b13_l1",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-035",
+      "title": "Prioritizing Constraints and Data Readiness Before Technical Stack Selection",
+      "ref": "b13_l4",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-036",
+      "title": "Industrial Automation & CNC Tolerance and Fail-Safe Scoping",
+      "ref": "b14_l6",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72
+    },
+    {
+      "id": "lesson-037",
+      "title": "Macroeconomic Data Pipeline Latency vs. Publication Frequency Alignment",
+      "ref": "b14_l7",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72
+    },
+    {
+      "id": "lesson-038",
+      "title": "Loyalty App Receipt OCR vs. Unified POS Integration Strategy",
+      "ref": "b14_l8",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72
+    },
+    {
+      "id": "lesson-039",
+      "title": "Travel Itinerary Builder GDS Integration Depth and Scope Separation",
+      "ref": "b14_l9",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-040",
+      "title": "Payment Rails Certification vs. Internal Sandbox Demo Verification",
+      "ref": "b14_l10",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72
+    },
+    {
+      "id": "lesson-041",
+      "title": "Higher Education LMS Procurement Compliance and HECVAT/SOC 2 Validation",
+      "ref": "b14_l11",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72
+    },
+    {
+      "id": "lesson-042",
+      "title": "Nonprofit Data Migration Integrity and Pre-Migration Cleaning Sprints",
+      "ref": "b14_l12",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72
+    },
+    {
+      "id": "lesson-043",
+      "title": "Nonprofit Volunteer and Donor Wish List Direct-Payment Transparency",
+      "ref": "b14_l13",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-044",
+      "title": "AI Ethics Audits: Reconciling Qualitative Human Feedback with Quantitative Metrics",
+      "ref": "b14_l14",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72
+    },
+    {
+      "id": "lesson-045",
+      "title": "Enterprise HRIS Integration and Multi-Database Legacy ETL Risks",
+      "ref": "b14_l15",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72
+    },
+    {
+      "id": "lesson-046",
+      "title": "Agricultural NDVI Image Processing and Multicopter Data Alignment",
+      "ref": "b14_l16",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72
+    },
+    {
+      "id": "lesson-047",
+      "title": "Low-Latency Fintech Shared Memory and gRPC Transport Architecture",
+      "ref": "b14_l17",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.72
+    },
+    {
+      "id": "lesson-048",
+      "title": "Isolate Financial Engineering and Quantitative Models from UI Presentation Latency",
+      "ref": "b15_l6",
+      "scope": "domain",
+      "scenarioCount": 4,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-049",
+      "title": "Establish Hybrid Data Models and Isolation for Edge-Cloud Industrial Systems",
+      "ref": "b15_l7",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-050",
+      "title": "Resolving Throughput vs. Ordering Conflicts in Serverless Queues",
+      "ref": "b16_l1",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-051",
+      "title": "Mitigating Poison Pill Risks in Infinite Retry Architectures",
+      "ref": "b16_l2",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-052",
+      "title": "Translating Vague Demographic Definitions into Dynamic Parameters",
+      "ref": "b16_l3",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-053",
+      "title": "Implementing Check-Before-Create Idempotency for Non-Idempotent APIs",
+      "ref": "b16_l4",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-054",
+      "title": "Balancing Alert Fatigue with Operational Capacity in Exception Workflows",
+      "ref": "b16_l5",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-055",
+      "title": "Managing Speed Versus Depth Trade-Offs in Automated Vulnerability Scanners",
+      "ref": "b16_l6",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-056",
+      "title": "Protecting Timelines and Budgets Against Unsupplied Brand Assets",
+      "ref": "b16_l7",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-057",
+      "title": "Reconciling Statutory RFP Mandates with Fixed Budget Constraints",
+      "ref": "b16_l8",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-058",
+      "title": "Resolving Data Silo Security Contradictions with RBAC and Aggregation Layers",
+      "ref": "b16_l9",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-059",
+      "title": "Establishing Standardized Baselines for Ambiguous Technical Definitions",
+      "ref": "b16_l11",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-060",
+      "title": "Managing Scope Creep and Budget Reality in Nonprofit and Humanitarian Tech",
+      "ref": "b16_l12",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-061",
+      "title": "Discovering Missing Integration Specs for Legacy ERP Replacements",
+      "ref": "b16_l13",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-062",
+      "title": "Enforcing Native App Architectures for Contractual Background Device Constraints",
+      "ref": "b16_l14",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-063",
+      "title": "De-risking Feature Creep in High-Frequency Operational Add-Ons",
+      "ref": "b16_l16",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-064",
+      "title": "Providing Dual-Path UI Toggle Options for Volatile Expert Preferences",
+      "ref": "b16_l17",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-065",
+      "title": "Separating Technical Compliance from Political Risk in Regulatory Dashboards",
+      "ref": "b16_l19",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-066",
+      "title": "Preventing Feature Creep in Small-Scale Local Business Tools",
+      "ref": "b16_l20",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-067",
+      "title": "Managing Staging Handover Risks under Aggressive Deadlines",
+      "ref": "b16_l21",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-068",
+      "title": "Reframing Theoretical AI Bias and Privacy Impact Assessments (PIAs)",
+      "ref": "b16_l22",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-069",
+      "title": "Designing Waitlist Gateways for Paradoxical Exclusivity Requirements",
+      "ref": "b16_l23",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-070",
+      "title": "Auditing Technical Architecture Claims Before Voice and API Integration",
+      "ref": "b16_l24",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-071",
+      "title": "Structuring Global Entity Compliance across Independent Business Verticals",
+      "ref": "b16_l25",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-072",
+      "title": "Preserving Progress-Saving APIs in High-Stakes Educational Assessment MVPs",
+      "ref": "b16_l26",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-073",
+      "title": "Distinguishing Provider Retry Windows from Internal State Retention",
+      "ref": "b16_l27",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-074",
+      "title": "Enforcing Database-Level Constraints for Idempotency Concurrency",
+      "ref": "b16_l28",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-075",
+      "title": "Decoupling Real-Time Inception from Delayed ERP Batch Commitments",
+      "ref": "b16_l29",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-076",
+      "title": "Establishing Explicit Master-Source Rules with Manual Override Flags",
+      "ref": "b16_l30",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-077",
+      "title": "Preserving Offline-First Architecture Intuitiveness for Non-Technical Field Users",
+      "ref": "b16_l31",
+      "scope": "general",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-078",
+      "title": "Establishing Quantitative Baselines Prior to Workflow Automation",
+      "ref": "b16_l32",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-079",
+      "title": "Isolating Hardware Retrofitting Realities in Legacy Industrial Automation",
+      "ref": "b16_l33",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-080",
+      "title": "Challenging Heterogeneous Migration Feasibility Against Compressed Timelines",
+      "ref": "b16_l34",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-081",
+      "title": "Handling Contradictory Data Sources in System Integrations",
+      "ref": "b17_l1",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-082",
+      "title": "Validating Physical and Environmental Constraints Before Recommending High-Tech Solutions",
+      "ref": "b17_l3",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-083",
+      "title": "Grounding Abstract Aesthetic Desires Into Concrete Technical Specifications",
+      "ref": "b17_l4",
+      "scope": "domain",
+      "scenarioCount": 3,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-084",
+      "title": "Uncovering Hidden Compliance Scope in Technical Workflows",
+      "ref": "b18_l1",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-085",
+      "title": "Bridging Abstract Aesthetic Desires with Concrete E-Commerce Architecture",
+      "ref": "b18_l2",
+      "scope": "domain",
+      "scenarioCount": 3,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-086",
+      "title": "Condition-Checking Legal and DRM Boundaries in Reverse Engineering",
+      "ref": "b18_l3",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-087",
+      "title": "Managing Scope Creep in Non-Profit and Academic Platform Redesigns",
+      "ref": "b18_l4",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-088",
+      "title": "Aligning Cloud Infrastructure Complexity with Team Technical Literacy",
+      "ref": "b18_l5",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-089",
+      "title": "Navigating Healthcare Interoperability and Regulatory Realism",
+      "ref": "b18_l6",
+      "scope": "domain",
+      "scenarioCount": 4,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-090",
+      "title": "Resolving Subjective Metric Ambiguity in Analytics Dashboards",
+      "ref": "b18_l7",
+      "scope": "general",
+      "scenarioCount": 4,
+      "confidence": 0.86
+    },
+    {
+      "id": "lesson-091",
+      "title": "Validating Vendor Lock-In and Hardware Dependencies in System Integrations",
+      "ref": "b18_l8",
+      "scope": "domain",
+      "scenarioCount": 4,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-092",
+      "title": "Translating Metaphorical Art Directions into Feasible Real-Time Web Graphics",
+      "ref": "b18_l9",
+      "scope": "domain",
+      "scenarioCount": 3,
+      "confidence": 0.84
+    },
+    {
+      "id": "lesson-093",
+      "title": "Unpack Vague Superlatives into Measurable Functional Boundaries",
+      "ref": "b19_l1",
+      "scope": "general",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-094",
+      "title": "Establish Explicit Data Ownership in Cross-System Integrations",
+      "ref": "b19_l6",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-095",
+      "title": "Enforce Human-in-the-Loop Gates for Generative AI Automation",
+      "ref": "b19_l7",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-096",
+      "title": "Validate Physical Infrastructure and Hardware Realities Before Software Estimation",
+      "ref": "b19_l8",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-097",
+      "title": "Manage Cloud Cost Realities against Fixed Startup Budgets",
+      "ref": "b19_l9",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-098",
+      "title": "Separating Hosting Environment Compliance from Application Logic",
+      "ref": "b20_l1",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    },
+    {
+      "id": "lesson-099",
+      "title": "Balancing Operational Simplicity with Advanced Data Requirements",
+      "ref": "b20_l6",
+      "scope": "general",
+      "scenarioCount": 3,
+      "confidence": 0.88
+    },
+    {
+      "id": "lesson-100",
+      "title": "Domain-Specific Industrial IoT & Time-Series Data Integrity Validation",
+      "ref": "b20_l9",
+      "scope": "domain",
+      "scenarioCount": 2,
+      "confidence": 0.82
+    },
+    {
+      "id": "lesson-101",
+      "title": "Domain-Specific Healthcare Inventory and RFID Scope Boundaries",
+      "ref": "b20_l10",
+      "scope": "domain",
+      "scenarioCount": 1,
+      "confidence": 0.74
+    }
+  ]
+}

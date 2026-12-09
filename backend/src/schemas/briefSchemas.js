@@ -147,6 +147,21 @@ export const aiAnalysisOutputSchema = z
           .max(15),
       })
       .strict(),
+
+    aiRecommendations: z
+      .array(
+        z
+          .object({
+            category: z.string().trim().min(2).max(100),
+            recommendation: z.string().trim().min(5).max(500),
+            rationale: z.string().trim().min(5).max(500),
+          })
+          .passthrough()
+      )
+      .max(15)
+      .optional(),
+
+    additionalInsights: z.record(z.string(), z.unknown()).optional(),
   })
   .strict();
 

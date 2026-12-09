@@ -53,6 +53,8 @@ function mapRowToBrief(row) {
     rejectionReason: row.rejection_reason ?? null,
     rejectionNote: row.rejection_note ?? null,
     briefReviewedAt: row.brief_reviewed_at ?? null,
+    developerInteractionId: row.developer_interaction_id ?? null,
+    developerHistory: row.developer_history ?? [],
   };
 }
 
@@ -73,6 +75,11 @@ function mapRowToInterviewSession(row) {
     completedAt: row.completed_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    clientInteractionId: row.client_interaction_id ?? null,
+    handoverContext: row.handover_context ?? null,
+    conversationMessages: row.conversation_messages ?? [],
+    interactionCreatedAt: row.interaction_created_at ?? null,
+    interactionRecoveredCount: row.interaction_recovered_count ?? 0,
   };
 }
 
@@ -100,6 +107,8 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
           editable_brief: brief.editableBrief,
           outcome_notes: brief.outcomeNotes,
           outcome_verified_at: brief.outcomeVerifiedAt,
+          developer_interaction_id: brief.developerInteractionId ?? null,
+          developer_history: brief.developerHistory ?? [],
           created_at: brief.createdAt,
           updated_at: brief.updatedAt,
         })
@@ -346,7 +355,7 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
       const supabase = clientProvider();
       const { data, error } = await supabase
         .from('briefs')
-        .select('id, original_request, intake_context, findings, editable_brief')
+        .select('id, original_request, intake_context, findings, clarification_questions, editable_brief, clarified_facts, developer_history')
         .eq('id', briefId)
         .maybeSingle();
 
@@ -364,6 +373,10 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
             originalRequest: data.original_request,
             intakeContext: data.intake_context,
             findings: data.findings,
+            clarificationQuestions: data.clarification_questions ?? [],
+            editableBrief: data.editable_brief,
+            clarifiedFacts: data.clarified_facts ?? [],
+            developerHistory: data.developer_history ?? [],
             projectTitle: data.editable_brief?.title ?? 'Project Brief',
           }
         : null;
@@ -381,6 +394,21 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
         started_at: updates.startedAt,
         completed_at: updates.completedAt,
         updated_at: updates.updatedAt,
+        ...(updates.clientInteractionId !== undefined
+          ? { client_interaction_id: updates.clientInteractionId }
+          : {}),
+        ...(updates.handoverContext !== undefined
+          ? { handover_context: updates.handoverContext }
+          : {}),
+        ...(updates.conversationMessages !== undefined
+          ? { conversation_messages: updates.conversationMessages }
+          : {}),
+        ...(updates.interactionCreatedAt !== undefined
+          ? { interaction_created_at: updates.interactionCreatedAt }
+          : {}),
+        ...(updates.interactionRecoveredCount !== undefined
+          ? { interaction_recovered_count: updates.interactionRecoveredCount }
+          : {}),
       };
 
       const runUpdate = () =>

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { aiAnalysisOutputSchema } from '../schemas/briefSchemas.js';
+import { unwrapAiEnvelope } from '../schemas/aiEnvelope.js';
 import { segmentClientAnswer } from './interviewValidator.js';
 
 const VAGUE_AUDIENCE_TERMS = [
@@ -114,8 +115,19 @@ export function validateAndAssembleBrief({
     );
   }
 
-  // 2. Strict Schema Gate
-  const schemaResult = aiAnalysisOutputSchema.safeParse(parsed);
+  // 1b. Core Envelope Unwrapping (supports versioned envelope or legacy flat JSON)
+  const unwrapped = unwrapAiEnvelope(parsed, 'analysis');
+  if (!unwrapped.valid) {
+    throw new ValidationGateError(
+      'AI_INCOMPLETE_SCHEMA',
+      unwrapped.error,
+      502,
+      unwrapped.details
+    );
+  }
+
+  // 2. Strict Schema Gate on core payload
+  const schemaResult = aiAnalysisOutputSchema.safeParse(unwrapped.payload);
   if (!schemaResult.success) {
     throw new ValidationGateError(
       'AI_INCOMPLETE_SCHEMA',
@@ -306,6 +318,7 @@ export function validateAndAssembleBrief({
 
   return {
     id: crypto.randomUUID(),
+    schemaVersion: unwrapped.schemaVersion,
     version: 1,
     clientLabel,
     createdAt: now,
@@ -331,6 +344,8 @@ export function validateAndAssembleBrief({
       pendingSuggestions: null,
       deliverables,
     },
+    ...(ai.aiRecommendations ? { aiRecommendations: ai.aiRecommendations } : {}),
+    ...(ai.additionalInsights ? { additionalInsights: ai.additionalInsights } : {}),
     outcomeNotes: null,
     outcomeVerifiedAt: null,
   };

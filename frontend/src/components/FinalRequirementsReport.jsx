@@ -62,6 +62,16 @@ export default function FinalRequirementsReport({
     (rec) => !rejectedKeys.has(`rec-${rec.id}`)
   );
 
+  // Safely filter extensible additionalInsights for display (primitives or string arrays only)
+  const safeInsightEntries = Object.entries(session?.report?.additionalInsights || {})
+    .filter(([, val]) => {
+      if (typeof val === 'string' && val.trim()) return true;
+      if (typeof val === 'number' || typeof val === 'boolean') return true;
+      if (Array.isArray(val) && val.every((x) => typeof x === 'string' && x.trim())) return val.length > 0;
+      return false;
+    })
+    .slice(0, 8);
+
   const unclearInterviewFacts = (session?.turns ?? []).flatMap((t) =>
     (t.extractedFacts ?? []).filter((f) => f.status === 'unclear')
   );
@@ -639,6 +649,32 @@ export default function FinalRequirementsReport({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+      {/* 6. Safe Extensible Additional Insights (if provided by AI) */}
+      {safeInsightEntries.length > 0 && (
+        <section className="glass-panel p-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-base font-semibold text-slate-900">Additional Insights</h3>
+              <p className="text-xs text-slate-500">
+                Supplementary observations surfaced by AI (informational only, not confirmed scope).
+              </p>
+            </div>
+            <ProvenanceChip kind="ai_suggestion" />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+            {safeInsightEntries.map(([key, val]) => (
+              <div key={key} className="rounded-xl border border-slate-200/80 bg-white/60 px-3.5 py-2.5">
+                <span className="font-semibold capitalize text-slate-700">
+                  {key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}
+                </span>
+                <p className="mt-1 text-slate-600">
+                  {Array.isArray(val) ? val.join(' · ') : String(val)}
+                </p>
+              </div>
+            ))}
+          </div>
         </section>
       )}
     </div>

@@ -6,6 +6,9 @@ import { createInterviewRouter } from './routes/interview.js';
 
 export function createApp({
   repository,
+  knowledgeRepository = null,
+  geminiClientProvider = null,
+  useGeminiInteractions = false,
   analyzeWithAI,
   processClarificationsWithAI,
   startInterviewWithAI,
@@ -46,6 +49,9 @@ export function createApp({
     '/api',
     createInterviewRouter({
       repository,
+      knowledgeRepository,
+      geminiClientProvider,
+      useGeminiInteractions,
       startInterviewWithAI,
       evaluateInterviewTurnWithAI,
     })
@@ -54,6 +60,9 @@ export function createApp({
     '/api',
     createBriefsRouter({
       repository,
+      knowledgeRepository,
+      geminiClientProvider,
+      useGeminiInteractions,
       analyzeWithAI,
       processClarificationsWithAI,
     })

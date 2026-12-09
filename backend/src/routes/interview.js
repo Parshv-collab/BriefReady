@@ -17,6 +17,15 @@ import {
   validateAndAdvanceInterviewTurn,
   validateAndBuildFirstQuestion,
 } from '../validators/interviewValidator.js';
+import {
+  continueClientInterviewWithGemini,
+  ensureClientInteractionOnOpen,
+  startInterviewWithGemini,
+} from '../services/geminiInteractions.js';
+import {
+  INTERVIEW_START_PROMPT,
+  INTERVIEW_TURN_PROMPT,
+} from '../services/nvidiaNim.js';
 
 function formatPublicInterviewView(session, projectTitle) {
   const isFinished =
@@ -82,6 +91,9 @@ function checkSessionAvailability(session, { allowFinished = false } = {}) {
 
 export function createInterviewRouter({
   repository,
+  knowledgeRepository = null,
+  geminiClientProvider = null,
+  useGeminiInteractions = false,
   startInterviewWithAI,
   evaluateInterviewTurnWithAI,
 }) {
@@ -137,11 +149,29 @@ export function createInterviewRouter({
         });
       }
 
-      const rawAiText = await startInterviewWithAI({
-        originalRequest: brief.originalRequest,
-        intakeContext: brief.intakeContext,
-        findings: brief.findings,
-      });
+      const useGeminiForStart =
+        Boolean(useGeminiInteractions) || (Boolean(geminiClientProvider) && !startInterviewWithAI);
+
+      const rawAiText = useGeminiForStart
+        ? await startInterviewWithGemini(
+            {
+              originalRequest: brief.originalRequest,
+              intakeContext: brief.intakeContext,
+              findings: brief.findings,
+              clarificationQuestions: brief.clarificationQuestions ?? [],
+              knowledgeRepository,
+            },
+            {
+              ...(geminiClientProvider ? { geminiClientProvider } : {}),
+              interviewStartPrompt: INTERVIEW_START_PROMPT,
+            }
+          )
+        : await startInterviewWithAI({
+            originalRequest: brief.originalRequest,
+            intakeContext: brief.intakeContext,
+            findings: brief.findings,
+            clarificationQuestions: brief.clarificationQuestions ?? [],
+          });
 
       const firstQuestion = validateAndBuildFirstQuestion(rawAiText);
 
@@ -292,7 +322,7 @@ export function createInterviewRouter({
       }
 
       const tokenHash = hashInterviewToken(token);
-      const session = await repository.getInterviewSessionByTokenHash(tokenHash);
+      let session = await repository.getInterviewSessionByTokenHash(tokenHash);
       const unavailable = checkSessionAvailability(session, { allowFinished: true });
       if (unavailable) {
         return res.status(unavailable.status).json({
@@ -313,6 +343,17 @@ export function createInterviewRouter({
         const nowIso = new Date().toISOString();
         await repository.markInterviewOpened(session.id, nowIso);
         session.firstOpenedAt = nowIso;
+      }
+
+      if ((geminiClientProvider || useGeminiInteractions) && !session.clientInteractionId) {
+        session = await ensureClientInteractionOnOpen({
+          session,
+          briefContext: ctx,
+          repository,
+          knowledgeRepository,
+          ...(geminiClientProvider ? { geminiClientProvider } : {}),
+          interviewStartPrompt: INTERVIEW_START_PROMPT,
+        });
       }
 
       return res.status(200).json(formatPublicInterviewView(session, ctx.projectTitle));
@@ -342,7 +383,7 @@ export function createInterviewRouter({
       }
 
       const tokenHash = hashInterviewToken(token);
-      const session = await repository.getInterviewSessionByTokenHash(tokenHash);
+      let session = await repository.getInterviewSessionByTokenHash(tokenHash);
       const idempotencyKey =
         req.get('idempotency-key')?.trim() || inputCheck.data.idempotencyKey || null;
 
@@ -379,15 +420,32 @@ export function createInterviewRouter({
       }
 
       let nextState;
-      try {
-        const rawAiText = await evaluateInterviewTurnWithAI({
+      let geminiMeta = null;
+      const runTurnEvaluation = async (activeSession) => {
+        if (geminiClientProvider || useGeminiInteractions) {
+          const geminiRes = await continueClientInterviewWithGemini({
+            session: activeSession,
+            briefContext: ctx,
+            answer: inputCheck.data.answer,
+            turnPromptInstructions: INTERVIEW_TURN_PROMPT,
+            knowledgeRepository,
+            ...(geminiClientProvider ? { geminiClientProvider } : {}),
+          });
+          geminiMeta = geminiRes;
+          return geminiRes.rawAiText;
+        }
+        return evaluateInterviewTurnWithAI({
           originalRequest: ctx.originalRequest,
           intakeContext: ctx.intakeContext,
           findings: ctx.findings,
-          turns: session.turns ?? [],
-          currentQuestion: session.currentQuestion,
+          turns: activeSession.turns ?? [],
+          currentQuestion: activeSession.currentQuestion,
           answer: inputCheck.data.answer,
         });
+      };
+
+      try {
+        const rawAiText = await runTurnEvaluation(session);
 
         nextState = validateAndAdvanceInterviewTurn({
           rawAiText,
@@ -395,33 +453,73 @@ export function createInterviewRouter({
           answer: inputCheck.data.answer,
           idempotencyKey,
           strict: false,
+          findings: ctx.findings,
+          clarificationQuestions: ctx.clarificationQuestions ?? [],
+          originalRequest: ctx.originalRequest,
         });
       } catch (firstErr) {
         if (firstErr?.name === 'ValidationGateError' && firstErr.code === 'AI_INCOMPLETE_SCHEMA') {
-          const retryAiText = await evaluateInterviewTurnWithAI({
-            originalRequest: ctx.originalRequest,
-            intakeContext: ctx.intakeContext,
-            findings: ctx.findings,
-            turns: session.turns ?? [],
-            currentQuestion: session.currentQuestion,
-            answer: inputCheck.data.answer,
-          });
+          const retrySession = geminiMeta
+            ? {
+                ...session,
+                clientInteractionId: geminiMeta.nextInteractionId,
+                handoverContext: geminiMeta.updatedHandover,
+              }
+            : session;
+          const retryAiText = await runTurnEvaluation(retrySession);
           nextState = validateAndAdvanceInterviewTurn({
             rawAiText: retryAiText,
             session,
             answer: inputCheck.data.answer,
             idempotencyKey,
             strict: false,
+            findings: ctx.findings,
+            clarificationQuestions: ctx.clarificationQuestions ?? [],
+            originalRequest: ctx.originalRequest,
           });
         } else {
           throw firstErr;
         }
       }
 
+      const geminiFields = geminiMeta
+        ? (() => {
+            const nowIso = new Date().toISOString();
+            const turnNum = session.currentQuestion?.turnNumber ?? (session.turns?.length ?? 0) + 1;
+            const appendedMessages = [
+              ...(session.conversationMessages || []),
+              {
+                role: 'user',
+                content: inputCheck.data.answer,
+                turnNumber: turnNum,
+                timestamp: nowIso,
+              },
+              ...(nextState.currentQuestion
+                ? [
+                    {
+                      role: 'assistant',
+                      content: nextState.currentQuestion.question,
+                      turnNumber: nextState.currentQuestion.turnNumber,
+                      timestamp: nowIso,
+                    },
+                  ]
+                : []),
+            ];
+            return {
+              clientInteractionId: geminiMeta.nextInteractionId,
+              handoverContext: geminiMeta.updatedHandover,
+              conversationMessages: appendedMessages,
+              interactionRecoveredCount:
+                (session.interactionRecoveredCount ?? 0) + (geminiMeta.recovered ? 1 : 0),
+            };
+          })()
+        : {};
+
       const responsePayload = formatPublicInterviewView(
         {
           ...session,
           ...nextState,
+          ...geminiFields,
           version: session.version + 1,
         },
         ctx.projectTitle
@@ -436,6 +534,7 @@ export function createInterviewRouter({
         session.version,
         {
           ...nextState,
+          ...geminiFields,
           lastSubmission,
         }
       );
