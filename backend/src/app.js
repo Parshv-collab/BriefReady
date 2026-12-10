@@ -17,11 +17,21 @@ export function createApp({
   evaluateInterviewTurnWithAI,
 }) {
   const app = express();
-  const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+
+  // Allowed browser origins: the local dev origin, plus the production
+  // frontend origin from FRONTEND_URL (and legacy CLIENT_ORIGIN).
+  // CORS never uses a wildcard; only explicitly allowed origins are reflected.
+  const allowedOrigins = new Set(['http://localhost:5173']);
+  if (process.env.FRONTEND_URL) {
+    allowedOrigins.add(process.env.FRONTEND_URL);
+  }
+  if (process.env.CLIENT_ORIGIN) {
+    allowedOrigins.add(process.env.CLIENT_ORIGIN);
+  }
 
   app.use(
     cors({
-      origin: CLIENT_ORIGIN,
+      origin: [...allowedOrigins],
     })
   );
   app.use(express.json({ limit: '32kb' }));

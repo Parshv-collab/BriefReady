@@ -282,7 +282,7 @@ because client interview links are relative (`/interview/<token>`) and the clien
 ## Deployment Overview
 
 - The backend is a Node.js/Express server.
-- CORS is restricted to `CLIENT_ORIGIN` (default `http://localhost:5173`).
+- CORS allows explicit origins only: `http://localhost:5173` (local dev) plus `FRONTEND_URL` (production frontend origin) and `CLIENT_ORIGIN` if set. No wildcard.
 - The database must be reachable via `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 - AI providers must be configured via `GEMINI_API_KEY` (preferred) or `NVIDIA_NIM_API_KEY`.
 - The frontend must be served by a host with SPA fallback for `/interview/*`.

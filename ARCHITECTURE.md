@@ -89,7 +89,7 @@ Stack: Node.js, Express 4, Zod 3, `@supabase/supabase-js`, `@google/genai`, `exp
 
 Middleware, in order:
 
-1. CORS restricted to `process.env.CLIENT_ORIGIN` (default `http://localhost:5173`).
+1. CORS is restricted to explicit allowed origins: `http://localhost:5173` (local dev default) plus `process.env.FRONTEND_URL` and `process.env.CLIENT_ORIGIN` if set. No wildcard is used; only allowed origins are reflected in `Access-Control-Allow-Origin`.
 2. `express.json({ limit: '32kb' })`.
 3. General rate limit on `/api` (60 requests per minute).
 4. Routers: `/api` auth routes (signup, login, refresh, session, logout), `/api/interview` (public

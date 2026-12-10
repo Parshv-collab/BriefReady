@@ -28,7 +28,7 @@ Required:
 Optional (defaults shown):
 
 - `PORT` (default 3001)
-- `CLIENT_ORIGIN` (CORS origin; default `http://localhost:5173`)
+- `FRONTEND_URL` (production frontend origin for CORS; optional), `CLIENT_ORIGIN` (legacy CORS origin), `http://localhost:5173` is always allowed for local development
 - `NODE_ENV`
 - `GEMINI_MODEL` (default `gemini-3.5-flash-lite`)
 - `NVIDIA_NIM_BASE_URL` (default `https://integrate.api.nvidia.com/v1`)
@@ -182,7 +182,7 @@ See [Testing](TESTING.md) for details.
 
 3. Deploy the backend as a Node.js/Express service. Requirements:
 
-   - CORS restricted to `CLIENT_ORIGIN` (the frontend origin).
+   - CORS restricted to explicit origins: `http://localhost:5173` plus `FRONTEND_URL` (the deployed frontend origin).
    - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `AUTH_JWT_SECRET` set (database access and custom auth sessions).
    - An AI provider configured: `GEMINI_API_KEY` (preferred) or `NVIDIA_NIM_API_KEY`
      (+ `NVIDIA_NIM_BASE_URL`, `NVIDIA_NIM_MODEL`, `NVIDIA_NIM_TIMEOUT_MS` as needed).
@@ -201,6 +201,10 @@ with `VITE_API_BASE_URL` set to the deployed backend origin.
 
 Backend health check: `GET https://briefready-uo7g.onrender.com/api/health` returns
 `{ "status": "ok", "service": "briefready-backend", ... }`.
+
+The deployed backend must have `FRONTEND_URL` set to the deployed frontend origin
+(`https://briefready-forntend.onrender.com`) for cross-origin browser requests from the
+frontend to receive the correct `Access-Control-Allow-Origin` response.
 
 The frontend is served as a static SPA with fallback to `index.html` (client interview routes such as
 `/interview/<token>` are relative paths). The frontend build must be produced with
