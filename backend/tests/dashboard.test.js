@@ -322,7 +322,7 @@ test('GET /api/dashboard, PATCH outcomes/rejection validation, and clientSummary
         headers: { authorization: `Bearer test-${owner}` },
       })
     ).json();
-    const token = iv.interviewUrl.replace('/interview/', '');
+    const token = iv.interviewUrl.split('=')[1];
 
     await fetch(`${baseUrl}/api/interview/${token}`);
     const completed = await (

@@ -36,7 +36,13 @@ import {
 function getInterviewTokenFromPath() {
   if (typeof window === "undefined") return null;
   const match = window.location.pathname.match(/^\/interview\/([^/]+)\/?$/);
-  return match ? decodeURIComponent(match[1]) : null;
+  if (match) return decodeURIComponent(match[1]);
+  // Also support the link form /?interview=<token> (static hosts only serve /).
+  try {
+    return new URLSearchParams(window.location.search).get("interview");
+  } catch {
+    return null;
+  }
 }
 
 export default function App() {

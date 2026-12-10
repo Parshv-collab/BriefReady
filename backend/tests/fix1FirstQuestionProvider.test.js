@@ -197,7 +197,7 @@ test('Fix 1: useGeminiInteractions=true routes Question 1 through Gemini with al
     assert.equal(JSON.parse(q1Call.input).sharedReasoningLessons.length, 90);
 
     const { interviewUrl } = await iRes.json();
-    const token = interviewUrl.split('/').pop();
+    const token = interviewUrl.split('=')[1];
     const openRes = await fetch(`${baseUrl}/api/interview/${token}`);
     assert.equal(openRes.status, 200);
     const openBody = await openRes.json();

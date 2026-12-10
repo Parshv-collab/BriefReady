@@ -305,7 +305,7 @@ test('Full Knowledge Library (90 lessons): fail-safe checks, developer/client st
       body: JSON.stringify({}),
     });
     const { interviewUrl } = await genRes.json();
-    const token = interviewUrl.split('/').pop();
+    const token = interviewUrl.split('=')[1];
 
     // Client open
     const openRes = await fetch(`${baseUrl}/api/interview/${token}`);

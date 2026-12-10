@@ -281,11 +281,11 @@ test('Full adaptive interview lifecycle: creation, vague follow-up, completion r
     });
     assert.equal(createRes.status, 201);
     const created = await createRes.json();
-    assert.match(created.interviewUrl, /^\/interview\/[A-Za-z0-9_-]{32,64}$/);
+    assert.match(created.interviewUrl, /^\/\?interview=[A-Za-z0-9_-]{32,64}$/);
     assert.equal(created.session.status, 'pending');
     assert.equal(created.session.currentQuestion.turnNumber, 1);
 
-    const token = created.interviewUrl.replace('/interview/', '');
+    const token = created.interviewUrl.split('=')[1];
 
     // Public client loads question 1 (without workspace token)
     const getClient = await fetch(`${srv.baseUrl}/api/interview/${token}`);
@@ -385,7 +385,7 @@ test('Enforces revoked (410), expired (410), and invalid (400/404) interview tok
       method: 'POST',
       headers: { authorization: `Bearer test-${owner}` },
     });
-    const link1Token = (await res1.json()).interviewUrl.replace('/interview/', '');
+    const link1Token = (await res1.json()).interviewUrl.split('=')[1];
 
     const res2 = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/interview`, {
       method: 'POST',
@@ -401,7 +401,7 @@ test('Enforces revoked (410), expired (410), and invalid (400/404) interview tok
     srv.repository.sessions.get(link2.session.id).session.expiresAt = new Date(
       Date.now() - 1000
     ).toISOString();
-    const link2Token = link2.interviewUrl.replace('/interview/', '');
+    const link2Token = link2.interviewUrl.split('=')[1];
     const expiredCheck = await fetch(`${srv.baseUrl}/api/interview/${link2Token}`);
     assert.equal(expiredCheck.status, 410);
     assert.equal((await expiredCheck.json()).error, 'INTERVIEW_EXPIRED');
@@ -448,7 +448,7 @@ test('Idempotency prevents duplicate AI calls and concurrent requests trigger 40
         headers: { authorization: `Bearer test-${owner}` },
       })
     ).json();
-    const token = created.interviewUrl.replace('/interview/', '');
+    const token = created.interviewUrl.split('=')[1];
 
     // Concurrent requests with different idempotency keys -> one 200, one 409
     const [r1, r2] = await Promise.all([
@@ -525,7 +525,7 @@ test('AI failure preserves previous session state and retry succeeds; turn limit
         headers: { authorization: `Bearer test-${owner}` },
       })
     ).json();
-    const token = created.interviewUrl.replace('/interview/', '');
+    const token = created.interviewUrl.split('=')[1];
 
     // Set maxTurns = 1 to test turn-limit handling
     srv.repository.sessions.get(created.session.id).session.maxTurns = 1;

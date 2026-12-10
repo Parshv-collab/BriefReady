@@ -391,7 +391,7 @@ test('Gemini Interactions Suite (15 tests): Two-chat lifecycle, handover, shared
     });
     assert.equal(genRes.status, 201);
     const { interviewUrl } = await genRes.json();
-    const interviewToken = interviewUrl.split('/').pop();
+    const interviewToken = interviewUrl.split('=')[1];
     assert.equal(
       gemini.createCalls.length,
       devCreateCount,
@@ -550,7 +550,7 @@ test('Gemini Interactions Suite (15 tests): Two-chat lifecycle, handover, shared
       body: JSON.stringify({}),
     });
     const { interviewUrl: interviewUrl2 } = await genRes2.json();
-    const token2 = interviewUrl2.split('/').pop();
+    const token2 = interviewUrl2.split('=')[1];
 
     // Concurrent open on token2
     const [cOpen1, cOpen2] = await Promise.all([

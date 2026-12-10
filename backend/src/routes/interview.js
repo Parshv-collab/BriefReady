@@ -225,7 +225,7 @@ export function createInterviewRouter({
       );
 
       return res.status(201).json({
-        interviewUrl: `/interview/${rawToken}`,
+        interviewUrl: `/?interview=${rawToken}`,
         session,
       });
     } catch (error) {

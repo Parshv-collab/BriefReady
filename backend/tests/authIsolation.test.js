@@ -540,7 +540,7 @@ test('Client interview links work without a freelancer account and never expose 
       token: a.session.accessToken,
     });
     assert.equal(created.status, 201);
-    const token = created.json.interviewUrl.replace('/interview/', '');
+    const token = created.json.interviewUrl.split('=')[1];
 
     // Cross-account interview management is blocked.
     const crossAccountCalls = [
