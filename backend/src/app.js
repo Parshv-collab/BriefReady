@@ -17,6 +17,9 @@ export function createApp({
   evaluateInterviewTurnWithAI,
 }) {
   const app = express();
+  // Behind a proxy (e.g. Render) the platform sends X-Forwarded-For;
+  // trust the proxy so rate-limit key generation and req.ip are correct.
+  app.set('trust proxy', 1);
 
   // Allowed browser origins: the local dev origin, plus the production
   // frontend origin from FRONTEND_URL (and legacy CLIENT_ORIGIN).
