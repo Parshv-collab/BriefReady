@@ -407,3 +407,50 @@ No unrelated defects were found while implementing the authorized backlog. Two p
 - The knowledge library contents were not changed; the 90 lessons and source mappings are intact.
 - The NVIDIA NIM implementation and fallback remain in place.
 - Pre-existing uncommitted changes (gap-resolution feature work and H-02 tests) were preserved.
+
+---
+
+## 9. Follow-up caveat investigation (2026-12-10)
+
+Four outstanding caveats were re-investigated independently (code inspection, focused tests, and route-level repros with stubbed repositories; no production data was accessed).
+
+### 9.1 D-06 — knowledge-library minimum (classification: deployment dependency)
+
+Verified:
+- `EXPECTED_ACTIVE_LESSONS = 90` (`backend/src/training/knowledgeRetriever.js:196`); the loader default is that constant (`:206`), and all four Gemini call sites pass `expectedMinCount: EXPECTED_ACTIVE_LESSONS` explicitly (`backend/src/services/geminiInteractions.js:136,203,264,361`).
+- Fewer than 90 active lessons (or a non-array result) throws `KNOWLEDGE_LIBRARY_INCOMPLETE` with `statusCode: 503` (`knowledgeRetriever.js:246-254`); a lesson missing required fields also fails 503 (`:270`). The throw happens before any Gemini `interactions.create` call in each call site.
+- Source library `docs/knowledge_library/consolidated_lessons_v2.json` contains 90 lessons with 90 unique ids (direct count; asserted by test D-06.1).
+- Production wiring supplies the knowledge repository: `src/index.js:17` creates `createSupabaseTrainingRepository()`, and routes pass it into the four call sites.
+
+Not verified (constraint: no production access): the production `knowledge_lessons` row count (the repository query filters `active = true`; the requirement is at least 90 active rows).
+
+Additional observation (deployment dependency): when `knowledgeRepository` is null, `loadFullKnowledgeLibrary` returns `{enabled:false}` and the 90-lesson check is bypassed (probe: `startInterviewWithGemini` with `knowledgeRepository: null` succeeded). The contract is enforced only when a repository is wired.
+
+Commands: `node --test tests/knowledgeLibraryMinimum.test.js tests/geminiInteractions.test.js tests/fullLibraryInteractions.test.js` → 6/6 (knowledgeLibraryMinimum: 4/4).
+
+### 9.2 H-03 — HIPAA decline fixture (classification: known limitation)
+
+Verified:
+- Updated fixture (`backend/tests/fix2GapResolutionIds.test.js`, test "declinedGapIds marks gap declined...") answer now mentions "HIPAA Business Agreement", topically associated with the gap "HIPAA Business Agreement". With the fixture registry, `collectLegacyGapOutcomes` honours the decline (`declined` contains `missing:0`); an answer with no topical overlap ("No, we do not need that contract.") does not (`declined` empty).
+- Stricter structured rule: a decline is honoured only when the cited evidence (quote/clause) for that gap carries the decline signal. Gap-cited evidence → gap status `declined`, interview `completed`; unrelated evidence → gap `unresolved`, interview `needs_freelancer_review`.
+- The stricter requirement does not reject legitimate answers: the updated fixture decline and a structured decline citing gap evidence are accepted (probe).
+- Known limitation: association is lexical (`isTopicCoveredByText`), so a legitimate decline whose answer shares no topic token with the gap is rejected (fail-closed to freelancer review).
+- Pre-existing observation (not introduced here): in the legacy-only path, a decline is removed from `stillUnresolved` while `report.gapStatuses` still lists the gap as `unresolved`, because the legacy-to-`gapStatuses` status application is gated on `structuredGapMode` (`backend/src/validators/interviewValidator.js:1016`). That gate exists in the pre-remediation code as well.
+
+Commands: `node --test tests/fix2GapResolutionIds.test.js tests/gapDecisionScope.test.js` → 12/12 (4 + 8).
+
+### 9.3 D-08 — regeneration of the latest interview report (classification: confirmed defect, lifecycle)
+
+Verified:
+- Contract: `PATCH /api/briefs/:id` with `deliverables` re-fetches the latest interview session (`backend/src/routes/briefs.js:213-214`) and validates each deliverable against that report's `aiRecommendations` ids (`backend/src/validators/analysisValidator.js:392`).
+- Route-level repro (stubbed repository): a brief already containing an approved deliverable `{sourceType:'ai_recommendation', sourceId: R1}`; when the latest interview report does not contain R1, re-sending that deliverable → 400 `INVALID_DELIVERABLE_SOURCE`; when R1 is present in the latest report → 200.
+- Supersession is possible: `POST /briefs/:id/interview` creates a new session for the brief and only closes prior open sessions (`backend/src/routes/interview.js:179`; `closeOpenInterviewSessions` closes only `pending`/`in_progress`); `getLatestInterviewSessionByBriefId` orders by `created_at` desc, so a new session becomes latest and drops the old recommendation ids.
+- Consequence: the brief retains the approved deliverable, so any later PATCH that re-sends the deliverables array (frontend sends the full list when any deliverable changes) fails with 400, blocking brief edits.
+- Within the same session, recommendation ids are stable (recommendations accumulate across turns).
+- Classification: the fail-closed rejection of ids absent from the latest report is intentional (comment at `backend/src/routes/briefs.js:219-220`). The lifecycle break (a superseded, previously approved recommendation id no longer validates on re-submission) is a confirmed defect.
+
+Commands: `node --test tests/recommendationApproval.test.js` → 4/4; repro as described above.
+
+### 9.4 Frontend verification (classification: outside the backend audit)
+
+- Frontend tooling: only `node --test` (4/4 pass) and `vite build` (success; `dist/assets/index-Fn-5luEl.js`, 315.70 kB). No playwright/puppeteer/jsdom — no browser-level or visual verification was performed. The provenance label changes in `frontend/src/components/FinalRequirementsReport.jsx` and `frontend/src/components/EditableBriefPanel.jsx` are covered by frontend logic tests only.

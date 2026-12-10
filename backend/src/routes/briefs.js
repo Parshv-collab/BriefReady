@@ -192,6 +192,24 @@ export function createBriefsRouter({
         });
       }
 
+      // R2-F1: enforce the invariant `rejectionReason !== null` implies
+      // `outcomeStatus === 'rejected'`, and `outcomeStatus === 'rejected'`
+      // requires a rejection reason (covers clearing the reason while the
+      // outcome status is still "rejected").
+      const outcomeStatusAfter =
+        patch.outcomeStatus !== undefined ? patch.outcomeStatus : existing.outcomeStatus;
+      const rejectionReasonAfter =
+        patch.rejectionReason !== undefined ? patch.rejectionReason : existing.rejectionReason;
+      if (
+        outcomeStatusAfter === 'rejected' &&
+        (rejectionReasonAfter === undefined || rejectionReasonAfter === null)
+      ) {
+        return res.status(400).json({
+          error: 'INVALID_PATCH_BODY',
+          message: 'A rejection reason is required when outcomeStatus is "rejected".',
+        });
+      }
+
       const existingManualEdits = existing.editableBrief?.manualEdits ?? {
         title: false,
         summary: false,
@@ -213,13 +231,34 @@ export function createBriefsRouter({
         const latestInterview = repository.getLatestInterviewSessionByBriefId
           ? await repository.getLatestInterviewSessionByBriefId(idCheck.data)
           : null;
-        const confirmedInterviewFacts =
-          latestInterview?.report?.confirmedFromInterview ?? [];
-        // D-08: an approved AI recommendation is a real, persisted aiRecommendations id
-        // from this brief's latest interview report — not a client-confirmed fact.
-        const aiRecommendationIds = (
-          latestInterview?.report?.aiRecommendations ?? []
-        ).map((rec) => rec.id);
+        // D-08: validate deliverable sources against every persisted interview
+        // report for this brief (not only the latest session), so provenance
+        // recorded in earlier sessions remains valid. Fabricated ids and ids
+        // belonging to other briefs are still rejected.
+        let interviewSessions = [];
+        if (typeof repository.listInterviewSessionsByBriefId === 'function') {
+          interviewSessions = await repository.listInterviewSessionsByBriefId(idCheck.data);
+        } else if (latestInterview) {
+          interviewSessions = [latestInterview];
+        }
+        const confirmedInterviewFacts = [];
+        const aiRecommendationIds = [];
+        const seenFactIds = new Set();
+        const seenRecommendationIds = new Set();
+        for (const s of interviewSessions) {
+          for (const f of s?.report?.confirmedFromInterview ?? []) {
+            if (!seenFactIds.has(f.id)) {
+              seenFactIds.add(f.id);
+              confirmedInterviewFacts.push(f);
+            }
+          }
+          for (const rec of s?.report?.aiRecommendations ?? []) {
+            if (!seenRecommendationIds.has(rec.id)) {
+              seenRecommendationIds.add(rec.id);
+              aiRecommendationIds.push(rec.id);
+            }
+          }
+        }
         validateDeliverableSources(
           patch.deliverables,
           existing,

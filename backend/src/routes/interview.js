@@ -149,6 +149,21 @@ export function createInterviewRouter({
         });
       }
 
+      // R2-F2: `regenerate: false` reuses an existing open session for the brief
+      // without closing it or creating a replacement. If no open session exists,
+      // a new session is created (legacy behaviour for omitted `regenerate`).
+      const latestSession =
+        typeof repository.getLatestInterviewSessionByBriefId === 'function'
+          ? await repository.getLatestInterviewSessionByBriefId(brief.id)
+          : null;
+      const isOpenSession = (s) =>
+        Boolean(s) &&
+        (s.status === 'pending' || s.status === 'in_progress') &&
+        new Date(s.expiresAt).getTime() > Date.now();
+      if (bodyCheck.data.regenerate === false && isOpenSession(latestSession)) {
+        return res.status(200).json({ session: latestSession });
+      }
+
       const useGeminiForStart =
         Boolean(useGeminiInteractions) || (Boolean(geminiClientProvider) && !startInterviewWithAI);
 
@@ -280,6 +295,28 @@ export function createInterviewRouter({
         return res.status(404).json({
           error: 'INTERVIEW_NOT_FOUND',
           message: 'No interview report exists for this brief.',
+        });
+      }
+
+      // R2-F3: only accept keys that correspond to genuine pending suggestions
+      // in the latest interview report.
+      const validKeys = new Set();
+      if (session.report.pendingBriefSuggestions?.title) {
+        validKeys.add('suggestion-title');
+      }
+      if (session.report.pendingBriefSuggestions?.summary) {
+        validKeys.add('suggestion-summary');
+      }
+      for (const d of session.report.pendingBriefSuggestions?.deliverables ?? []) {
+        validKeys.add(`deliv-${d.id}`);
+      }
+      for (const rec of session.report.aiRecommendations ?? []) {
+        validKeys.add(`rec-${rec.id}`);
+      }
+      if (!validKeys.has(bodyCheck.data.rejectedKey)) {
+        return res.status(400).json({
+          error: 'INVALID_SUGGESTION_KEY',
+          message: 'Rejected key does not match any pending suggestion.',
         });
       }
 

@@ -243,6 +243,13 @@ export const patchBriefSchema = z
   .refine(
     (data) => data.outcomeStatus !== 'rejected' || Boolean(data.rejectionReason),
     { message: 'A rejection reason is required when marking a project as rejected.' }
+  )
+  .refine(
+    (data) =>
+      data.rejectionReason === undefined ||
+      data.rejectionReason === null ||
+      data.outcomeStatus === 'rejected',
+    { message: 'A rejection reason can only be set when outcomeStatus is "rejected".' }
   );
 
 export const uuidParamSchema = z.string().uuid();

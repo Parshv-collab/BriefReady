@@ -332,6 +332,25 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
       return data ? mapRowToInterviewSession(data) : null;
     },
 
+    async listInterviewSessionsByBriefId(briefId) {
+      const supabase = clientProvider();
+      const { data, error } = await supabase
+        .from('interview_sessions')
+        .select('*')
+        .eq('brief_id', briefId)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('[Supabase] listInterviewSessionsByBriefId failed:', error.code ?? error.message);
+        const err = new Error('Failed to fetch interview sessions.');
+        err.code = 'DB_READ_FAILED';
+        err.statusCode = 500;
+        throw err;
+      }
+
+      return (data ?? []).map(mapRowToInterviewSession);
+    },
+
     async getInterviewSessionByTokenHash(tokenHash) {
       const supabase = clientProvider();
       const { data, error } = await supabase
