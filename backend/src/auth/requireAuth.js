@@ -5,7 +5,7 @@ function bearerToken(req) {
 }
 
 /**
- * Express middleware enforcing a verified Supabase Auth session.
+ * Express middleware enforcing a verified custom auth session.
  *
  * Ownership is derived exclusively from the verified token (`req.ownerId`).
  * A user id sent in the body, query string, or any custom header is ignored,

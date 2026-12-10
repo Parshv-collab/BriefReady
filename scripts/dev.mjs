@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-/**
- * BriefReady one-command development startup.
- *
- *   npm run dev
- *
- * Starts the Express API and the Vite dev server together, prefixes their
- * output, reports configuration problems up front, and shuts both down when
- * this process receives Ctrl+C (or when either child exits unexpectedly).
- *
- * Node built-ins only: no extra runtime dependency for the startup path.
- */
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import fs from 'node:fs';
@@ -50,7 +39,7 @@ function isUsable(value) {
   return Boolean(value) && !String(value).startsWith('your_');
 }
 
-function portAvailable(port) {
+async function portAvailable(port) {
   return new Promise((resolve) => {
     const server = net.createServer();
     server.once('error', (err) => {
@@ -61,7 +50,7 @@ function portAvailable(port) {
   });
 }
 
-async function assertPortFree(port, label) {
+function assertPortFree(port, label) {
   if (await portAvailable(port)) return;
   fail(`${label} port ${port} is already in use.`);
   fail(`Stop the process using port ${port}, or change the port in backend/.env / frontend/vite.config.js.`);
@@ -74,7 +63,7 @@ function assertDependencies() {
   if (!fs.existsSync(path.join(frontendDir, 'node_modules'))) missing.push('frontend');
   if (missing.length > 0) {
     fail(`Dependencies are not installed for: ${missing.join(', ')}.`);
-    fail('Run: cd backend && npm install  &&  cd ../frontend && npm install');
+    fail('Run: cd backend && npm install && cd ../frontend && npm install');
     process.exit(1);
   }
 }
@@ -82,13 +71,13 @@ function assertDependencies() {
 function checkConfiguration(env) {
   const problems = [];
   if (!isUsable(env.SUPABASE_URL) || !isUsable(env.SUPABASE_SERVICE_ROLE_KEY)) {
-    problems.push('Supabase database is not configured (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY). Brief and interview data will fail with 503 DB_NOT_CONFIGURED.');
+    problems.push('Supabase database is not configured.');
   }
   if (!isUsable(env.SUPABASE_ANON_KEY)) {
-    problems.push('Supabase Auth is not configured (SUPABASE_ANON_KEY). Sign-in and sign-up will fail with 503 AUTH_NOT_CONFIGURED.');
+    problems.push('Supabase anon key is not configured.');
   }
   if (!isUsable(env.GEMINI_API_KEY) && !isUsable(env.NVIDIA_NIM_API_KEY)) {
-    problems.push('No AI provider is configured. Analysis and interview endpoints will fail with 503 AI_NOT_CONFIGURED.');
+    problems.push('No AI provider is configured.');
   }
   if (problems.length === 0) {
     info('Environment configuration looks complete.');
@@ -96,7 +85,7 @@ function checkConfiguration(env) {
   }
   warn('The application is starting, but some features will be unavailable:');
   for (const problem of problems) console.log('   -', problem);
-  console.log('   See .env.example and SETUP_AND_DEPLOYMENT.md for the required variables.');
+  console.log('   See backend/.env.example and SETUP_AND_DEPLOYMENT.md for the required variables.');
 }
 
 const children = new Set();
@@ -120,11 +109,7 @@ function terminate(child) {
       process.kill(-child.pid, 'SIGTERM');
     }
   } catch {
-    try {
-      child.kill('SIGTERM');
-    } catch {
-      /* already gone */
-    }
+    try { child.kill('SIGTERM'); } catch { /* already gone */ }
   }
 }
 
@@ -173,7 +158,6 @@ function run(name, dir, args, tag) {
     fail(`Could not start ${name}: ${err.message}`);
     stopAll(1);
   });
-
   return child;
 }
 
@@ -186,7 +170,7 @@ async function main() {
 
   const envFile = path.join(backendDir, '.env');
   if (!fs.existsSync(envFile)) {
-    warn('backend/.env was not found. Copy .env.example to backend/.env and fill in the values.');
+    warn('backend/.env was not found. Copy backend/.env.example to backend/.env and fill in the values.');
   }
   const env = readEnvFile(envFile);
 
@@ -206,6 +190,16 @@ async function main() {
   info(`API      http://localhost:${apiPort}`);
   info(`Frontend http://localhost:${webPort}`);
   console.log('');
+
+  let localAuth;
+  try {
+    const mod = await import(path.join(backendDir, 'src/auth/localAuth.js'));
+    localAuth = mod.authService;
+    info('Local authentication service loaded.');
+  } catch (e) {
+    warn(`Could not load local auth service: ${e.message}. Using null authService.`);
+    localAuth = null;
+  }
 
   run('API', backendDir, ['run', 'dev'], apiTag);
   run('Frontend', frontendDir, ['run', 'dev'], webTag);

@@ -60,7 +60,7 @@ Three-stage clarification model implemented as:
 
 ## E. Features Delivered
 
-Delivered and verified by automated tests (backend 170 tests / 35 files, frontend 25 tests / 5
+Delivered and verified by automated tests (backend 178 tests / 36 files, frontend 31 tests / 6
 files; all passing):
 
 - Intake with verbatim original request storage and optional intake context.
@@ -69,6 +69,10 @@ files; all passing):
   or intake-context fields.
 - Clarification submission (`POST /api/briefs/:id/clarifications`) producing clarified facts,
   follow-up questions, and new editable-brief deliverables sourced from clarified facts.
+- A mounted **Clarifications** tab with empty/loading/error/success states, accessible answer fields,
+  persisted answers and clarified facts, and a live count of open questions.
+- Configurable vague-term rules for "modern", "simple" and "ASAP" with the verbatim source sentence,
+  a reason and a follow-up question; domain phrases and already-raised terms are skipped.
 - Client interview links (private, token-based), reuse/regenerate semantics, public client interview
   with plain-language explanations, idempotent answer submission, version conflict handling.
 - Interview turn evaluation: answer assessment (clear/vague/contradictory/incomplete), extracted
@@ -80,12 +84,13 @@ files; all passing):
   conflicts.
 - Outcomes (converted/rejected with rejection reasons), dashboard metrics (overview, funnel,
   rejection breakdown, pipeline), workspace history.
-- Dialog focus management (initial focus, Tab wrap, Escape, focus restore, scroll lock).
+- Dialog focus management (initial focus, Tab wrap, Escape, focus restore, scroll lock) with one shared
+  stack: only the topmost nested dialog traps keys and restores focus.
 - Two AI providers with parity (Gemini when configured, NVIDIA NIM fallback).
 
-Not delivered (known limitations): explicit vague-term keyword detection (modern/simple/ASAP); the
-clarification-question answer UI is not rendered in the workspace views; nested/overlapping dialog
-focus trapping; full page-by-page responsive verification.
+Residual limitations: vague-term detection is heuristic (it flags wording but cannot infer intent);
+clarification answers are append-only; there is no automated visual-regression suite; the two-account
+RLS isolation check has not been run against the live project (migrations 001–008 are applied).
 
 Full requirement-by-requirement status: [Round 1 Compliance](ROUND_1_COMPLIANCE.md).
 
@@ -98,7 +103,7 @@ Full requirement-by-requirement status: [Round 1 Compliance](ROUND_1_COMPLIANCE.
   JSON body limit 32kb.
 - Database: PostgreSQL via Supabase; `public.briefs` and `public.interview_sessions` with RLS; service
   role access from the backend only; optimistic concurrency via version columns.
-- Auth: individual freelancer accounts via Supabase Auth (`/api/auth/signup|login|logout|refresh`),
+- Auth: individual freelancer accounts via custom auth (argon2id + JWT) (`/api/auth/signup|login|logout|refresh`),
   server-side verification of `Authorization: Bearer` tokens, and `briefs.owner_user_id` ownership with
   RLS policies for the `authenticated` role; interview token (256-bit, stored hashed) for clients.
 - AI: Google Gemini Interactions API (stateful interactions, handover, shared 90-lesson knowledge
@@ -138,33 +143,35 @@ External services: Supabase (PostgreSQL), Google Gemini API, NVIDIA NIM API.
 
 ## H. Testing and Evidence
 
-- Backend: 35 test files, 170 tests, 0 failures (`cd backend && npm test`).
-- Frontend: 5 test files, 25 tests, 0 failures (`cd frontend && npm test`).
-- Frontend production build: 46 modules transformed; `dist/index.html`, CSS 42.31 kB (7.56 kB gzip),
-  JS 334.59 kB (95.90 kB gzip).
+- Backend: 36 test files, 178 tests, 0 failures (`cd backend && npm test`).
+- Frontend: 6 test files, 31 tests, 0 failures (`cd frontend && npm test`).
+- Frontend production build: 47 modules transformed; `dist/index.html`, CSS 42.21 kB (7.56 kB gzip),
+  JS 346.32 kB (98.87 kB gzip).
 - Test approach: in-memory repository and AI function injection; no live Supabase or live AI calls in
   tests.
 - Evaluation evidence (from the earlier Phase 3 evaluation artifacts, not part of the delivered test
   suite): scenario checkpoints `scn_straightforward` and `scn_compliance_healthcare`; Test A baseline
   runs injected `lessonsInjectedCount: 0`, Test B full-library runs injected `lessonsInjectedCount: 90`.
 
-Not verified here: live Supabase database (migrations not executed in tests), hosted Supabase Auth,
-live Gemini/NVIDIA NIM calls, automated browser end-to-end tests. The primary screens were inspected
-manually in Chrome at desktop, tablet and mobile widths against a seeded local backend.
+Not verified here: the two-account RLS isolation check (tests use injected auth service), live
+NVIDIA NIM calls, automated browser end-to-end tests. The primary screens were inspected
+manually in Chrome at desktop, tablet and mobile widths against a seeded local backend. (Migrations
+001–008 were applied to the hosted project; live custom auth and a real Gemini call were verified
+separately.)
 
 ## I. Known Limitations and Future Improvements
 
-- Vague-term keyword detection for "modern", "simple", "ASAP" is not implemented.
-- The clarification-question answer UI (`frontend/src/components/ClarificationsPanel.jsx`) is not
-  rendered in the workspace views.
-- Each dialog traps focus independently; nested/overlapping dialogs do not share one focus scope.
+- Vague-term detection is rule-based: it flags "modern", "simple" and "ASAP" with evidence and a
+  follow-up question, but it cannot infer what the client meant. The client still has to clarify.
+- Clarification answers are append-only; a submitted answer cannot be edited, so a correction needs a
+  new follow-up question.
 - Session tokens are stored in localStorage (`briefready_session`); moving to httpOnly cookies requires backend changes.
 - Primary screens were visually verified at three viewports, but there is no automated visual-regression
   suite and unusual viewport sizes were not audited.
 - Database RLS policies are defined in migration `007` and must be verified against the deployed Supabase
   project (the automated suite uses an in-memory repository).
 - The original proposal stated "no integrations are required"; the delivered application requires
-  Supabase for persistence and authentication (`SUPABASE_ANON_KEY` for sign-in) and a configured AI
+  Supabase for persistence and a configured AI
   provider for AI features. Without those keys the API returns `503 AUTH_NOT_CONFIGURED` /
   `503 AI_NOT_CONFIGURED`; tests use injected fakes.
 

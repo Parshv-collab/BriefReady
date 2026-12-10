@@ -85,21 +85,40 @@ export default function AuthPage({ onAuthenticated, initialError = null }) {
             you assume, runs a structured client interview, and produces a
             requirements report you can send with confidence.
           </p>
-          <ul className="space-y-2.5 text-sm text-ink-2">
+          <ol className="space-y-4 border-t border-line pt-6">
             {[
-              "Evidence-linked findings, not invented scope",
-              "A shareable client interview link — no client login",
-              "One private workspace per freelancer account",
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-2.5">
+              {
+                title: "Share the client's message",
+                detail:
+                  "Paste the request, with any budget, deadline or audience context you already know.",
+              },
+              {
+                title: "Run the structured interview",
+                detail:
+                  "The client answers plain questions from a private link — no account, no dashboard.",
+              },
+              {
+                title: "Sign the scope",
+                detail:
+                  "Review a report that separates confirmed facts from the decisions still open.",
+              },
+            ].map((step, index) => (
+              <li key={step.title} className="flex gap-3.5">
                 <span
-                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand/25 bg-brand-soft font-mono text-[11px] font-semibold text-brand"
                   aria-hidden="true"
-                />
-                {item}
+                >
+                  {index + 1}
+                </span>
+                <div>
+                  <p className="text-sm font-medium text-ink">{step.title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                    {step.detail}
+                  </p>
+                </div>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
 
         <p className="text-[11px] text-muted">

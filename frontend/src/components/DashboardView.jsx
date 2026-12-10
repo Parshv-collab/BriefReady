@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { getOutcomeFormState } from "../utils/uiHelpers.js";
+import { getAttentionItems, getOutcomeFormState } from "../utils/uiHelpers.js";
 import { useDialogFocus } from "../hooks/useDialogFocus.js";
 
 export const PIPELINE_META = {
@@ -60,17 +60,14 @@ const PIPELINE_COLORS = {
   rejected: "#68756f",
 };
 
-function MetricCard({ label, value, sub, accent = "text-brand", children }) {
+function MetricCell({ label, value, sub, accent = "text-brand" }) {
   return (
-    <div className="card relative overflow-hidden p-4">
-      <div className="flex items-start justify-between gap-2">
-        <span className="eyebrow text-[10px]">{label}</span>
-      </div>
-      <p className={`mt-2 text-2xl font-semibold tracking-tight ${accent}`}>
+    <div className="bg-surface px-4 py-3.5 sm:px-5 sm:py-4">
+      <span className="eyebrow text-[10px]">{label}</span>
+      <p className={`mt-1.5 text-xl font-semibold tracking-tight ${accent}`}>
         {value}
       </p>
-      <p className="mt-1 text-[11px] text-muted">{sub}</p>
-      {children}
+      <p className="mt-0.5 text-[11px] leading-snug text-muted">{sub}</p>
     </div>
   );
 }
@@ -118,6 +115,8 @@ export default function DashboardView({
 
   const rejectionBreakdown = dashboard?.rejectionBreakdown ?? [];
   const projects = dashboard?.projects ?? [];
+  const allAttentionItems = getAttentionItems(projects, 50);
+  const attentionItems = allAttentionItems.slice(0, 3);
 
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -228,10 +227,6 @@ export default function DashboardView({
             <h2 className="text-2xl font-semibold tracking-tight text-ink">
               Client Pipeline &amp; Briefs
             </h2>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success-soft px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-success">
-              <span className="h-1.5 w-1.5 rounded-full bg-success" />
-              Live data
-            </span>
           </div>
           <p className="mt-1 text-xs text-muted">
             Track every brief from raw request to confirmed client outcome.
@@ -262,39 +257,87 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* A. Overview Metrics (6 real stored KPIs) */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        <MetricCard
+      {/* A. The projects that need the freelancer next, when the data says so. */}
+      {attentionItems.length > 0 && (
+        <section className="card overflow-hidden border-warning/30">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-warning-soft px-5 py-3.5">
+            <div>
+              <span className="eyebrow text-warning">Needs your attention</span>
+              <p className="mt-0.5 text-xs text-ink-2">
+                {allAttentionItems.length} project
+                {allAttentionItems.length === 1 ? "" : "s"} waiting on a
+                decision from you.
+              </p>
+            </div>
+            <span className="hidden rounded-full border border-warning/30 bg-surface px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-warning sm:inline-block">
+              Action first
+            </span>
+          </div>
+          <ul className="divide-y divide-line">
+            {attentionItems.map(({ project, reason, action }) => (
+              <li
+                key={`attention-${project.id}`}
+                className="flex flex-col gap-2.5 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-medium text-brand">
+                      {project.clientLabel || "Unlabeled Client"}
+                    </span>
+                    <span className="rounded-full border border-warning/30 bg-warning-soft px-2 py-0.5 text-[10px] font-medium text-warning">
+                      {reason}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-sm font-semibold text-ink">
+                    {project.title}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenProject(project.id)}
+                  className="btn-secondary shrink-0"
+                >
+                  {action}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* B. Overview metrics: one surface, six real stored KPIs. */}
+      <section className="card grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-3 xl:grid-cols-6">
+        <MetricCell
           label="Total Projects"
           value={overview.totalProjects}
           sub="Submitted briefs"
           accent="text-ink"
         />
-        <MetricCard
+        <MetricCell
           label="Links Created"
           value={overview.interviewLinksCreated}
           sub={`${overview.linksRevokedOrExpired} revoked / expired`}
           accent="text-brand"
         />
-        <MetricCard
+        <MetricCell
           label="Links Used"
           value={overview.linksUsed}
           sub={`${overview.linksOpened} opened by client`}
           accent="text-info"
         />
-        <MetricCard
+        <MetricCell
           label="Converted"
           value={overview.convertedClients}
           sub="Confirmed clients"
           accent="text-success"
         />
-        <MetricCard
+        <MetricCell
           label="Rejected"
           value={overview.rejectedProjects}
           sub="Declined / lost"
           accent="text-ink"
         />
-        <MetricCard
+        <MetricCell
           label="Conversion Rate"
           value={
             overview.conversionRate !== null

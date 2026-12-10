@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: briefready-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://briefready-uo7g.onrender.com

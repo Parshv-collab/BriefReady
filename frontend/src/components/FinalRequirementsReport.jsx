@@ -46,6 +46,7 @@ export default function FinalRequirementsReport({
   onRejectSuggestion,
   onOpenTranscript,
   onOpenEditor,
+  onOpenClarifications,
   error,
 }) {
   const [showQuotes, setShowQuotes] = useState(false);
@@ -925,6 +926,16 @@ export default function FinalRequirementsReport({
             </div>
             <ProvenanceChip kind="unresolved" />
           </div>
+
+          {onOpenClarifications && (
+            <button
+              type="button"
+              onClick={onOpenClarifications}
+              className="btn-secondary"
+            >
+              Record client answers
+            </button>
+          )}
 
           <ul className="space-y-2 text-xs text-ink-2">
             {openDecisionItems.map((item, idx) => (

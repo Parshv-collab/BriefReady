@@ -5,7 +5,7 @@ node_modules/
 dist/
 build/
 
-# Environment variables
+# Environment variables (actual .env files are ignored; .env.example files are tracked)
 .env
 .env.local
 .env.*.local

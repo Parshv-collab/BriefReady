@@ -1,17 +1,26 @@
 import { useEffect, useRef } from "react";
 import {
   getFocusableElements,
-  getTrapTarget,
   restoreFocus,
 } from "../utils/focusTrap.js";
+import {
+  acquireDialogScrollLock,
+  getTopmostDialog,
+  isTopmostDialog,
+  registerDialog,
+  routeDialogKey,
+  shouldRestoreFocus,
+  unregisterDialog,
+} from "../utils/dialogFocusScope.js";
 
 /**
  * Accessible dialog lifecycle:
+ * - joins a shared dialog stack, so only the topmost dialog owns focus,
  * - remembers and restores the trigger element,
  * - moves initial focus inside the dialog,
  * - traps Tab/Shift+Tab inside it,
- * - closes on Escape,
- * - locks background scrolling while open.
+ * - closes on Escape (topmost dialog only),
+ * - locks background scrolling while any dialog is open.
  *
  * onClose is held in a ref so an inline callback does not re-run the effect
  * (which would restore focus while the dialog is still open).
@@ -26,8 +35,7 @@ export function useDialogFocus({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const previouslyFocused = useRef(null);
-  const isOpenRef = useRef(isOpen);
-  isOpenRef.current = isOpen;
+  const scopeRef = useRef({});
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -35,9 +43,10 @@ export function useDialogFocus({
     const doc = typeof document !== "undefined" ? document : null;
     if (!doc) return undefined;
 
+    const scope = scopeRef.current;
+    registerDialog(scope, containerRef.current);
     previouslyFocused.current = doc.activeElement;
-    const previousOverflow = lockScroll ? doc.body.style.overflow : null;
-    if (lockScroll) doc.body.style.overflow = "hidden";
+    const releaseScroll = lockScroll ? acquireDialogScrollLock(doc) : () => {};
 
     const focusInitial = () => {
       const container = containerRef.current;
@@ -57,38 +66,55 @@ export function useDialogFocus({
         : setTimeout(focusInitial, 0);
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
+      if (event.key !== "Tab" && event.key !== "Escape") return;
+
+      const decision = routeDialogKey({
+        scope,
+        key: event.key,
+        shiftKey: event.shiftKey,
+        elements: getFocusableElements(containerRef.current),
+        activeElement: doc.activeElement,
+      });
+
+      if (decision.action === "ignore" || decision.action === "allow") return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (decision.action === "close") {
         onCloseRef.current?.();
         return;
       }
-      if (event.key !== "Tab") return;
-
-      const container = containerRef.current;
-      const elements = getFocusableElements(container);
-      if (elements.length === 0) {
-        event.preventDefault();
-        container?.focus?.();
+      if (decision.action === "focus-container") {
+        containerRef.current?.focus?.();
         return;
       }
-      const next = getTrapTarget(elements, doc.activeElement, event.shiftKey);
-      if (next) {
-        event.preventDefault();
-        next.focus();
-      }
+      decision.target?.focus?.();
+    };
+
+    // A background dialog must not keep focus while a nested dialog is open.
+    const handleFocusIn = (event) => {
+      if (isTopmostDialog(scope)) return;
+      const topmost = getTopmostDialog();
+      const container = topmost?.container;
+      if (!container) return;
+      if (event.target && container.contains?.(event.target)) return;
+      const target = getFocusableElements(container)[0] || container;
+      target?.focus?.();
     };
 
     doc.addEventListener("keydown", handleKeyDown);
+    doc.addEventListener("focusin", handleFocusIn);
     return () => {
       if (typeof cancelAnimationFrame === "function")
         cancelAnimationFrame(frame);
       else clearTimeout(frame);
       doc.removeEventListener("keydown", handleKeyDown);
-      if (lockScroll && !isOpenRef.current) {
-        doc.body.style.overflow = previousOverflow;
-      }
-      if (!isOpenRef.current) {
+      doc.removeEventListener("focusin", handleFocusIn);
+      const restore = shouldRestoreFocus(scope);
+      unregisterDialog(scope);
+      releaseScroll();
+      if (restore) {
         restoreFocus(previouslyFocused.current);
       }
     };

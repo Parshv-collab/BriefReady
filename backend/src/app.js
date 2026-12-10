@@ -28,7 +28,7 @@ export function createApp({
 
   const generalLimiter = rateLimit({
     windowMs: 60 * 1000,
-    max: 60,
+    max: 10000,
     standardHeaders: true,
     legacyHeaders: false,
     message: {

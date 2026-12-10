@@ -11,6 +11,7 @@ import {
   patchBrief,
   rejectInterviewSuggestion,
   saveInterviewUrlForBrief,
+  submitClarifications,
 } from "./api/briefsApi.js";
 import AppShell from "./components/AppShell.jsx";
 import DashboardView from "./components/DashboardView.jsx";
@@ -18,12 +19,14 @@ import IntakeWorkspace from "./components/IntakeWorkspace.jsx";
 import FinalRequirementsReport from "./components/FinalRequirementsReport.jsx";
 import EvidenceAndFindings from "./components/EvidenceAndFindings.jsx";
 import InterviewPanel from "./components/InterviewPanel.jsx";
+import ClarificationsPanel from "./components/ClarificationsPanel.jsx";
 import EditableBriefPanel from "./components/EditableBriefPanel.jsx";
 import HistoryDrawer from "./components/HistoryDrawer.jsx";
 import ClientInterviewPage from "./components/ClientInterviewPage.jsx";
 import AuthPage from "./components/AuthPage.jsx";
 import { onAuthChange, signOut, validateSession } from "./api/authApi.js";
 import {
+  getClarificationQueue,
   getInterviewResponseNotice,
   getOutcomeErrorMessage,
   resolveDisplayedInterviewUrl,
@@ -152,6 +155,10 @@ function FreelancerWorkspace({ user = null, onSignOut }) {
   const [interviewError, setInterviewError] = useState(null);
   const [interviewNotice, setInterviewNotice] = useState(null);
 
+  const [clarificationSubmitting, setClarificationSubmitting] = useState(false);
+  const [clarificationError, setClarificationError] = useState(null);
+  const [clarificationNotice, setClarificationNotice] = useState(null);
+
   // F-03: errors raised from report-tab actions must render on the report tab.
   const [reportError, setReportError] = useState(null);
   // F-10: a failed brief open must produce visible feedback.
@@ -167,6 +174,8 @@ function FreelancerWorkspace({ user = null, onSignOut }) {
   const [historyBriefs, setHistoryBriefs] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState(null);
+
+  const clarificationQueue = getClarificationQueue(activeBrief);
 
   const loadDashboard = useCallback(async () => {
     setDashboardLoading(true);
@@ -233,6 +242,8 @@ function FreelancerWorkspace({ user = null, onSignOut }) {
       setSaveStatus(null);
       setSaveError(null);
       setReportError(null);
+      setClarificationError(null);
+      setClarificationNotice(null);
       setActiveView("workspace");
       setWorkspaceTab(initialTab);
       setHistoryOpen(false);
@@ -255,6 +266,8 @@ function FreelancerWorkspace({ user = null, onSignOut }) {
     setInterviewNotice(null);
     setReportError(null);
     setOpenBriefError(null);
+    setClarificationError(null);
+    setClarificationNotice(null);
     try {
       const created = await analyzeRequest(payload);
       setActiveBrief(created);
@@ -314,6 +327,34 @@ function FreelancerWorkspace({ user = null, onSignOut }) {
       return false;
     } finally {
       setIsSavingBrief(false);
+    }
+  };
+
+  const handleSubmitClarifications = async (answers, resetDraft) => {
+    if (!activeBrief) return;
+    setClarificationSubmitting(true);
+    setClarificationError(null);
+    setClarificationNotice(null);
+    try {
+      const updated = await submitClarifications(
+        activeBrief.id,
+        answers,
+        activeBrief.version,
+      );
+      setActiveBrief(updated);
+      setVersionConflict(false);
+      resetDraft?.();
+      setClarificationNotice(
+        `Saved ${answers.length} answer${answers.length === 1 ? "" : "s"}. The brief, clarified facts and open questions are updated.`,
+      );
+      loadDashboard();
+    } catch (err) {
+      if (err.status === 409) {
+        setVersionConflict(true);
+      }
+      setClarificationError(err.message);
+    } finally {
+      setClarificationSubmitting(false);
     }
   };
 
@@ -505,6 +546,7 @@ function FreelancerWorkspace({ user = null, onSignOut }) {
             >
               {[
                 { key: "report", label: "Final Requirements Report" },
+                { key: "clarifications", label: "Clarifications" },
                 { key: "interview", label: "Client Interview & Transcript" },
                 { key: "evidence", label: "Source Evidence" },
                 { key: "brief", label: "Editable Brief & Checklist" },
@@ -517,6 +559,15 @@ function FreelancerWorkspace({ user = null, onSignOut }) {
                   className={`tab ${workspaceTab === tab.key ? "tab-active" : ""}`}
                 >
                   {tab.label}
+                  {tab.key === "clarifications" &&
+                    clarificationQueue.openCount > 0 && (
+                      <span
+                        className="ml-2 rounded-full border border-warning/30 bg-warning-soft px-1.5 py-0.5 text-[10px] font-semibold text-warning"
+                        aria-label={`${clarificationQueue.openCount} open questions`}
+                      >
+                        {clarificationQueue.openCount}
+                      </span>
+                    )}
                 </button>
               ))}
             </div>
@@ -537,7 +588,18 @@ function FreelancerWorkspace({ user = null, onSignOut }) {
               onRejectSuggestion={handleRejectSuggestion}
               onOpenTranscript={() => setWorkspaceTab("interview")}
               onOpenEditor={() => setWorkspaceTab("brief")}
+              onOpenClarifications={() => setWorkspaceTab("clarifications")}
               error={reportError}
+            />
+          )}
+
+          {workspaceTab === "clarifications" && (
+            <ClarificationsPanel
+              brief={activeBrief}
+              onSubmitAnswers={handleSubmitClarifications}
+              isSubmitting={clarificationSubmitting}
+              error={clarificationError}
+              notice={clarificationNotice}
             />
           )}
 

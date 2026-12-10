@@ -122,7 +122,7 @@ export function createInterviewRouter({
     },
   });
 
-  // Freelancer-only routes: verified Supabase Auth session required.
+  // Freelancer-only routes: verified custom auth session required.
   const requireAuth = createRequireAuth({ authService });
 
   // Freelancer: Create (or regenerate) a private client interview link

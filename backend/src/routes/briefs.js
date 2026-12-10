@@ -42,7 +42,7 @@ export function createBriefsRouter({
     },
   });
 
-  // Every brief/workspace route requires a verified Supabase Auth session.
+  // Every brief/workspace route requires a verified custom auth session.
   router.use(createRequireAuth({ authService }));
 
   // POST /api/analyze

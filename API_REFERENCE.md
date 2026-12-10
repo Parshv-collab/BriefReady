@@ -6,8 +6,9 @@ This is a reference of the REST API exposed by the backend. It is derived from
 development: `http://localhost:3001/api` (port configurable via `PORT`).
 
 **Auth:** every freelancer route requires `Authorization: Bearer <access token>`. The token is a
-Supabase Auth session token issued by `POST /api/auth/login` (or `/api/auth/signup`), stored by the
-frontend in localStorage under `briefready_session`, and verified server-side on every request. The
+JWT session token issued by `POST /api/auth/login` (or `/api/auth/signup`), stored by the
+frontend in localStorage under `briefready_session`, and verified server-side (signature, expiry,
+issuer, audience) on every request. The
 verified user id is the only ownership source; ids supplied in a body, query, or custom header are
 never trusted. Missing, malformed, expired, or revoked tokens yield `401`.
 Public interview routes, the `/api/auth/*` endpoints, and `GET /api/health` do not require a token.
@@ -54,15 +55,13 @@ where `session = { accessToken, refreshToken, expiresAt, tokenType }`.
 Body (Zod `signUpSchema`): `{ "email": "...", "password": "..." }` (password 8–72 characters).
 
 - `201` with `{ user, session, requiresEmailConfirmation: false }`.
-- `201` with `{ user, session: null, requiresEmailConfirmation: true }` when the Supabase project
-  requires email confirmation.
 - `400 INVALID_SIGNUP_INPUT` for malformed input or a weak password.
 - `409 EMAIL_TAKEN` when the account already exists.
 
 ### `POST /api/auth/login`
 
 Body: `{ "email": "...", "password": "..." }`. Returns `200 { user, session }`.
-`401 INVALID_CREDENTIALS` for a wrong email/password, `401 EMAIL_NOT_CONFIRMED` before confirmation.
+`401 INVALID_CREDENTIALS` for a wrong email/password.
 
 ### `POST /api/auth/refresh`
 
@@ -275,8 +274,7 @@ Response `200`: the updated public interview view (same shape as `GET /api/inter
 | `INVALID_SESSION` | 401 | Access token invalid, expired, or revoked. |
 | `INVALID_CREDENTIALS` | 401 | Wrong email or password. |
 | `EMAIL_TAKEN` | 409 | Signup email already has an account. |
-| `EMAIL_NOT_CONFIRMED` | 401 | Sign-in attempted before email confirmation. |
-| `AUTH_NOT_CONFIGURED` | 503 | Supabase Auth credentials missing on the backend. |
+| `AUTH_NOT_CONFIGURED` | 503 | Auth JWT secret missing on the backend. |
 | `AUTH_RATE_LIMITED` | 429 | Too many auth attempts. |
 | `BRIEF_NOT_FOUND` | 404 | Brief does not exist (or not in the caller's workspace). |
 | `INTERVIEW_NOT_FOUND` | 404 | Interview/session not found, or no session for a brief. |

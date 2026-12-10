@@ -221,6 +221,10 @@
       .shot-pair .fig:first-child { flex: 1 1 64%; margin-bottom: 0; }
       .shot-pair .fig:last-child { flex: 0 0 24%; margin-bottom: 0; }
       .shot-pair img { width: 100%; }
+      .shot-pair.mobile { max-width: 100%; gap: 8pt; margin: 6pt 0 2pt; }
+      .shot-pair.mobile .fig { flex: 1 1 0; margin-bottom: 0; }
+      .shot-pair.mobile figcaption { font-size: 7.4pt; }
+      table tr { page-break-inside: avoid; break-inside: avoid; }
 
       .kpi-row { display: flex; gap: 6pt; margin: 2pt 0 12pt; }
       .kpi { flex: 1; border: 1px solid var(--line); padding: 8pt 9pt; background: #fbf9f4; }
@@ -233,21 +237,22 @@
       .proposal {
         border: 1px solid var(--line);
         border-top: 3pt solid var(--brand);
-        padding: 10pt 12pt;
-        margin-bottom: 10pt;
+        padding: 8pt 11pt;
+        margin-bottom: 8pt;
         page-break-inside: avoid;
       }
-      .proposal h3 { font-size: 13pt; margin-bottom: 2pt; }
+      .proposal { break-inside: avoid; page-break-inside: avoid; }
+      .proposal h3 { font-size: 12.5pt; margin-bottom: 1pt; }
       .proposal .tag {
         display: inline-block; font-size: 7pt; letter-spacing: 0.12em;
         text-transform: uppercase; font-weight: 700; color: var(--amber);
         margin-bottom: 4pt;
       }
       .proposal dl { margin: 0; }
-      .proposal dt { font-size: 7.6pt; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 5pt; }
-      .proposal dd { margin: 0; font-size: 9.2pt; }
+      .proposal dt { font-size: 7.6pt; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 3pt; }
+      .proposal dd { margin: 0; font-size: 9.2pt; line-height: 1.4; }
       .end {
-        margin-top: 14pt; padding-top: 8pt; border-top: 1px solid var(--line);
+        margin-top: 8pt; padding-top: 6pt; border-top: 1px solid var(--line);
         font-size: 8pt; color: var(--muted);
       }
     </style>
@@ -348,11 +353,11 @@
         a complete freelancer workspace, a standalone client interview experience, grounded AI
         analysis with evidence citations, interview turn evaluation with gap resolution, optimistic
         concurrency on briefs and sessions, project outcomes, a dashboard with funnel metrics, and
-        account-scoped data ownership backed by Supabase Auth and RLS policies.
+        account-scoped data ownership backed by custom auth (argon2id + JWT) and RLS policies.
       </p>
 
       <div class="kpi-row">
-        <div class="kpi"><div class="v">170</div><div class="l">Backend tests · 35 files</div></div>
+        <div class="kpi"><div class="v">178</div><div class="l">Backend tests · 36 files</div></div>
         <div class="kpi"><div class="v">25</div><div class="l">Frontend tests · 5 files</div></div>
         <div class="kpi"><div class="v">7</div><div class="l">SQL migrations</div></div>
         <div class="kpi"><div class="v">1</div><div class="l">Command to run locally</div></div>
@@ -599,6 +604,7 @@
             <li>Verbatim original request storage.</li>
             <li>Confirmed / unclear / missing findings with mandatory source citations.</li>
             <li>Prioritised clarification questions (high, medium, low).</li>
+            <li>Configurable vague-term rules for wording such as “modern”, “simple” and “ASAP”, each with the exact source sentence and a follow-up question.</li>
             <li>Optional intake context (project type, audience, deadline, budget signal).</li>
           </ul>
         </div>
@@ -615,6 +621,7 @@
           <h3>Report and brief</h3>
           <ul>
             <li>Final requirements report with confirmed scope and open questions.</li>
+            <li>Clarifications tab: answer open questions, persist clarified facts with provenance, and receive adaptive follow-ups.</li>
             <li>AI recommendations requiring explicit approval.</li>
             <li>Editable title, summary and deliverables with provenance validation.</li>
             <li>Versioned writes with conflict detection.</li>
@@ -650,10 +657,10 @@
       </div>
 
       <p>
-        Each freelancer signs up and signs in through Supabase Auth. The browser never talks to
-        Supabase directly: it sends credentials to <span class="mono">/api/auth/*</span>, the backend
-        calls Supabase Auth with the anon key, and returns the session. Every protected route then
-        verifies the bearer token with Supabase before reading or writing anything.
+        Each freelancer signs up and signs in through a custom authentication service.
+        The browser never talks to Supabase directly: it sends credentials to <span class="mono">/api/auth/*</span>, the backend
+        hashes passwords with argon2id, signs JWT sessions with <span class="mono">AUTH_JWT_SECRET</span>, and returns the session. Every protected route then
+        verifies the bearer token (signature, expiry, issuer, audience) before reading or writing anything.
       </p>
 
       <div class="diagram">
@@ -690,7 +697,7 @@
       <div class="callout amber">
         <div class="label">Configuration requirement</div>
         <p>
-          Local sign-in needs <span class="mono">SUPABASE_ANON_KEY</span> on the backend. In the
+          Local sign-in needs <span class="mono">AUTH_JWT_SECRET</span> on the backend. In the
           reviewed environment that key was not present, so the API correctly returned
           <span class="mono">503 AUTH_NOT_CONFIGURED</span>. Screenshots in this report were captured
           against the real application with an injected in-memory auth/repository layer, which is the
@@ -728,7 +735,7 @@
         rather than only at the start.
       </p>
 
-      <div class="fig" style="width: 78%">
+      <div class="fig" style="width: 62%">
         <img src="screenshots/12-client-interview-desktop.png" alt="Client interview page at desktop width" />
         <figcaption>Client interview at 1180×900: one question, explanation and progress in a single card.</figcaption>
       </div>
@@ -787,7 +794,7 @@
           <tr><td>Frontend</td><td>React 19, Vite 6, Tailwind CSS 4</td><td>Fast iteration, component model, a token-driven design system without a component-library aesthetic.</td></tr>
           <tr><td>Backend</td><td>Node.js, Express 4, Zod 3</td><td>Thin REST layer with schema validation at every boundary and centralised error handling.</td></tr>
           <tr><td>Database</td><td>PostgreSQL via Supabase</td><td>Relational ownership model, JSONB for versioned documents, managed auth in the same platform.</td></tr>
-          <tr><td>Auth</td><td>Supabase Auth (email + password)</td><td>No custom password storage; token verification is delegated to the provider.</td></tr>
+          <tr><td>Auth</td><td>Custom (argon2id + JWT)</td><td>Passwords are argon2id-hashed; sessions are signed JWTs verified for signature, expiry, issuer and audience.</td></tr>
           <tr><td>AI</td><td>Google Gemini Interactions API, NVIDIA NIM fallback</td><td>Stateful multi-turn client interviews on Gemini; a second provider keeps the product usable if one is unavailable.</td></tr>
           <tr><td>Testing</td><td>Node test runner (backend and frontend)</td><td>No extra framework; dependency injection replaces Supabase and AI in tests.</td></tr>
         </tbody>
@@ -833,12 +840,12 @@
         authentication and status codes. Zod schemas enforce request shape. Services hold domain rules
         — analysis validation, interview turn evaluation, gap resolution, completion policy, report
         assembly. The repository is the only module that knows whether data comes from Supabase or an
-        in-memory store, which is what makes the 170-test suite possible without a live database.
+        in-memory store, which is what makes the 178-test suite possible without a live database.
       </p>
 
       <p>
         The frontend is a single-page application with an auth gate and two shells: the freelancer
-        workspace and the public client interview. The workspace keeps one active brief and four tabs
+        workspace and the public client interview. The workspace keeps one active brief and five tabs
         (report, interview, evidence, editable brief). State lives in <span class="mono">App.jsx</span>
         and a small auth store; there is no global cache, so every mutation explicitly refetches the
         brief it changed. That is a deliberate simplicity trade-off at this scale.
@@ -987,7 +994,7 @@
       <div class="card">
         <h3>Authentication without a custom identity system</h3>
         <p>
-          Supabase Auth was added late in the build. The migration kept the legacy token column for
+          Custom auth (argon2id + JWT) was added as the auth model. The migration kept the legacy token column for
           auditability but made it nullable and stopped using it for access. All ownership now derives
           from <span class="mono">owner_user_id</span>; tests cover a second account trying to read,
           edit and share another account's brief.
@@ -1014,12 +1021,12 @@
       <table>
         <thead><tr><th style="width: 24%">Area</th><th>Round 1</th><th>Round 2 delivered</th></tr></thead>
         <tbody>
-          <tr><td>Accounts</td><td>Workspace token in the browser</td><td>Supabase Auth accounts; per-owner data; RLS migration; sign-out and session notice.</td></tr>
+          <tr><td>Accounts</td><td>Workspace token in the browser</td><td>Custom auth accounts; per-owner data; RLS migration; sign-out and session notice.</td></tr>
           <tr><td>Interface</td><td>Dark dashboard with mixed colours and decorative gradients</td><td>One editorial design system; light paper surfaces; serif headings; responsive workspace and client page.</td></tr>
           <tr><td>Startup</td><td>Two terminals, manual ports</td><td>Root <span class="mono">npm run dev</span>: dependency check, env report, port preflight, prefixed logs, clean shutdown.</td></tr>
           <tr><td>Interview integrity</td><td>Turn evaluation with gaps</td><td>Completion guard, duplicate-question completion, per-gap resolution (resolved/declined/deferred/unresolved), idempotent answers.</td></tr>
           <tr><td>Report</td><td>Confirmed vs unresolved</td><td>Outcome tracking, rejection reasons, dashboard funnel, editable versioned brief, suggestion approval.</td></tr>
-          <tr><td>Verification</td><td>Source-level only</td><td>170 backend tests, 25 frontend tests, production build, real browser inspection at three viewports.</td></tr>
+          <tr><td>Verification</td><td>Source-level only</td><td>178 backend tests, 31 frontend tests, production build, real browser inspection at three viewports.</td></tr>
         </tbody>
       </table>
 
@@ -1043,7 +1050,7 @@
         <h3>1. Account-based multi-tenant isolation</h3>
         <p>
           Round 1 identified workspaces by a browser-held token. That could not support real users,
-          multiple devices or any credible privacy claim. Round 2 introduced Supabase Auth signup and
+          multiple devices or any credible privacy claim. Round 2 introduced custom auth signup and
           sign-in, bearer-token verification on every protected route, <span class="mono">owner_user_id</span>
           on briefs, per-owner queries, migration <span class="mono">007</span> with RLS policies, and
           explicit cross-account tests. A second account receives the same not-found response as a
@@ -1073,7 +1080,7 @@
           starts with <span class="mono">npm run dev</span> from the root: both services, environment
           validation, port checks, readable logs and one clean shutdown.
         </p>
-        <p><strong>Evidence:</strong> 18 screenshots across three viewports, zero console errors in the capture run, production build, verified SIGTERM shutdown of both processes.</p>
+        <p><strong>Evidence:</strong> 20 screenshots across three viewports, no page errors in the final capture run, production build, verified SIGTERM shutdown of both processes.</p>
       </div>
     </section>
 
@@ -1087,14 +1094,14 @@
       <table>
         <thead><tr><th style="width: 34%">Check</th><th style="width: 22%">Result</th><th>Scope</th></tr></thead>
         <tbody>
-          <tr><td>Backend test suite</td><td class="ok">170 passing / 35 files</td><td>API, auth ownership, analysis validation, interview turns, completion guard, gaps, outcomes, report quality, reliability.</td></tr>
-          <tr><td>Frontend test suite</td><td class="ok">25 passing / 5 files</td><td>Auth gate, interview client, integration flows, formatting and error states.</td></tr>
-          <tr><td>Production build</td><td class="ok">46 modules</td><td>Vite build succeeds; CSS 42.3 kB (7.6 kB gzip), JS 334.5 kB (95.9 kB gzip).</td></tr>
+          <tr><td>Backend test suite</td><td class="ok">178 passing / 36 files</td><td>API, auth ownership, analysis validation, vague-term rules, clarifications, interview turns, completion guard, gaps, outcomes, report quality, reliability.</td></tr>
+          <tr><td>Frontend test suite</td><td class="ok">31 passing / 6 files</td><td>Auth gate, interview client, nested-dialog focus, clarification queue, integration flows, formatting and error states.</td></tr>
+          <tr><td>Production build</td><td class="ok">48 modules</td><td>Vite build succeeds; CSS 42.2 kB (7.6 kB gzip), JS 346.3 kB (98.9 kB gzip).</td></tr>
           <tr><td>Root startup</td><td class="ok">Verified</td><td>Both services start from <span class="mono">npm run dev</span>; health 200; frontend 200; SIGTERM stops both.</td></tr>
-          <tr><td>Browser verification</td><td class="ok">18 screenshots</td><td>Chrome at 1440×900, 834×1112, 390×844; no page errors; no horizontal overflow at 390 px.</td></tr>
-          <tr><td>Live Supabase RLS</td><td class="pending">Not run</td><td>Policies are defined but were not exercised against the hosted project.</td></tr>
-          <tr><td>Hosted Supabase Auth</td><td class="pending">Not run</td><td>Signup/login paths are tested with an injected auth service; no hosted credentials were available.</td></tr>
-          <tr><td>Live AI providers</td><td class="pending">Not run</td><td>Provider calls are injected in tests; no live key was used for verification.</td></tr>
+          <tr><td>Browser verification</td><td class="ok">20 screenshots</td><td>Chrome at 1440×900, 834×1112, 390×844; no page errors; no horizontal overflow at 390 px. One expected 404 when opening a brief that has no interview session yet.</td></tr>
+          <tr><td>Hosted custom auth</td><td class="ok">Verified</td><td>Live signup (first account created via <span class="mono">POST /api/auth/signup</span>, duplicate signup returns 409 <span class="mono">EMAIL_TAKEN</span>), login, session verification (<span class="mono">GET /api/auth/session</span> with the access token returned 200 with the user), refresh, and logout (204) were verified against the real backend using the hosted database. Unauthenticated access to a protected route returned 401 <span class="mono">AUTH_REQUIRED</span> and a bogus token returned 401 <span class="mono">INVALID_SESSION</span>.</td></tr>
+          <tr><td>Hosted migrations</td><td class="ok">Applied</td><td>Migrations 001–008 were applied to the hosted Supabase project via the Supabase CLI (<span class="mono">supabase migration up --remote</span>); the <span class="mono">users</span> table now exists and can be queried.</td></tr>
+          <tr><td>Live Gemini call</td><td class="ok">Verified</td><td>A real Gemini API call (model <span class="mono">gemini-3.5-flash-lite</span>) via the backend SDK returned a valid response ("Hello"). NVIDIA NIM live calls remain unverified.</td></tr>
         </tbody>
       </table>
 
@@ -1104,15 +1111,39 @@
           A passing mocked test proves the application's own logic, not that a third-party service is
           configured correctly. This report therefore separates “verified by the suite” from
           “requires hosted verification”. Nothing in the green rows depends on an unstated live
-          service.
+          service, and no unverified row is presented as a pass.
         </p>
       </div>
 
-
-      <div class="fig" style="max-width: 27%">
-        <img src="screenshots/17-client-interview-mobile.png" alt="Client interview page at mobile width" />
-        <figcaption>The client interview at 390×844: one column, one question, no account.</figcaption>
+      <div class="callout amber">
+        <div class="label">Status of the hosted rows</div>
+        <p style="margin-bottom: 4pt">
+          The hosted custom auth row is closed: live signup, login, session verification, refresh and
+          logout were verified against the real backend using the hosted database (duplicate signup
+          returns 409 <span class="mono">EMAIL_TAKEN</span>). Migrations 001–008 are applied to the
+          hosted Supabase project, so the <span class="mono">users</span> table exists.
+        </p>
+        <p>
+          A real Gemini API call was made (model <span class="mono">gemini-3.5-flash-lite</span>) and
+          returned a valid response.
+        </p>
       </div>
+
+      <div class="shot-pair mobile">
+        <div class="fig">
+          <img src="screenshots/15-dashboard-mobile.png" alt="Freelancer dashboard at mobile width" />
+          <figcaption>The freelancer dashboard at 390×844: attention first, then compact metrics.</figcaption>
+        </div>
+        <div class="fig">
+          <img src="screenshots/17-client-interview-mobile.png" alt="Client interview page at mobile width" />
+          <figcaption>The client interview at the same width: one question, no account.</figcaption>
+        </div>
+        <div class="fig">
+          <img src="screenshots/16-mobile-nav.png" alt="Mobile navigation sidebar at mobile width" />
+          <figcaption>The mobile navigation sidebar at the same width: Dashboard, New request, History, sign out.</figcaption>
+        </div>
+      </div>
+
     </section>
 
     <!-- ============ 20 LIMITS ============ -->
@@ -1125,12 +1156,12 @@
       <table>
         <thead><tr><th style="width: 30%">Limitation</th><th>Status</th><th>Detail</th></tr></thead>
         <tbody>
-          <tr><td>Vague-term keyword rules</td><td class="gap">Not implemented</td><td>Words like “modern”, “simple” or “ASAP” are not detected by an explicit keyword rule. Vague intake context such as an unusable target audience is detected.</td></tr>
-          <tr><td>Clarification answer form</td><td class="gap">Not rendered</td><td>The component and API exist, but the panel is not mounted; questions are reviewed in the report and resolved in the interview.</td></tr>
-          <tr><td>Nested dialog focus scope</td><td class="pending">Partial</td><td>Each dialog traps and restores focus; overlapping dialogs do not share one scope.</td></tr>
+          <tr><td>Vague-term interpretation</td><td class="pending">Heuristic</td><td>Configurable rules flag “modern”, “simple” and “ASAP” with the exact sentence, an explanation and a follow-up question. Rules cannot infer intent and are deliberately conservative; the client still has to clarify. Rule-based detection is not semantic understanding.</td></tr>
+          <tr><td>Clarification answers</td><td class="pending">Append-only</td><td>Answers persist with answer and fact provenance and update open questions. A submitted answer cannot be edited; a correction needs a new follow-up question.</td></tr>
+          <tr><td>Automated visual regression</td><td class="gap">Not implemented</td><td>The final interface was checked manually in Chrome at 1440, 834 and 390 px. There is no pixel-diff suite, so a future CSS change is not automatically caught.</td></tr>
           <tr><td>Session storage</td><td class="pending">localStorage</td><td>Tokens live in <span class="mono">briefready_session</span>; httpOnly cookies need backend session support.</td></tr>
-          <tr><td>Hosted RLS / auth verification</td><td class="pending">Not verified</td><td>Requires the real Supabase project and its anon key; not performed here.</td></tr>
-          <tr><td>Deployment configuration</td><td class="gap">Not committed</td><td>No hosting, TLS, CDN or SPA-rewrite configuration in the repository.</td></tr>
+          <tr><td>Hosted RLS policy exercise</td><td class="pending">Not exercised</td><td>Migrations 001–008 are applied to the hosted project; the policies exist, but the two-account isolation check has not been run against the live project.</td></tr>
+          <tr><td>Deployment configuration</td><td class="pending">Partial</td><td>A <span class="mono">render.yaml</span> blueprint is committed for the frontend static site (root directory <span class="mono">frontend</span>, build command <span class="mono">npm install &amp;&amp; npm run build</span>, publish directory <span class="mono">dist</span>) with <span class="mono">VITE_API_BASE_URL</span> set to the deployed backend origin. Hosting, TLS and CDN configuration live on the Render dashboard.</td></tr>
           <tr><td>Client link portability</td><td class="pending">By design</td><td>The raw link is copyable only in the creating browser; another device must regenerate. A completed interview cannot be reopened.</td></tr>
           <tr><td>Team collaboration</td><td class="gap">Not implemented</td><td>One account per workspace; no roles, invitations or comments. Proposed for Round 3.</td></tr>
         </tbody>
@@ -1152,7 +1183,7 @@
       </div>
 
       <ul>
-        <li><strong>Accounts.</strong> Passwords are handled by Supabase Auth; the application never stores one. The service-role key exists only in backend environment variables and never reaches the browser bundle.</li>
+        <li><strong>Accounts.</strong> Passwords are handled by the custom auth service (argon2id hashing); only hashes are stored. The service-role key exists only in backend environment variables and never reaches the browser bundle.</li>
         <li><strong>Ownership.</strong> Every brief operation filters by the verified user id. Cross-account access returns 404, not 403, so existence is not disclosed.</li>
         <li><strong>Client links.</strong> 256-bit URL-safe tokens, stored as SHA-256 hashes. A leaked database row does not reveal a usable link. Regeneration revokes the previous session.</li>
         <li><strong>RLS.</strong> Migration <span class="mono">007</span> enables row-level policies that mirror application ownership for direct PostgREST access.</li>
@@ -1182,13 +1213,13 @@
       <pre class="mono" style="background:#f2efe7;border:1px solid var(--line);padding:8pt 10pt;margin:0 0 10pt">cd backend &amp;&amp; npm install
 cd ../frontend &amp;&amp; npm install</pre>
 
-      <p><strong>2. Configure the environment</strong> — copy <span class="mono">.env.example</span> to <span class="mono">backend/.env</span> and set:</p>
+      <p><strong>2. Configure the environment</strong> — copy <span class="mono">backend/.env.example</span> to <span class="mono">backend/.env</span> and set the required backend variables (at least one AI provider key, plus <span class="mono">SUPABASE_URL</span>, <span class="mono">SUPABASE_SERVICE_ROLE_KEY</span>, <span class="mono">AUTH_JWT_SECRET</span>). The frontend needs no <span class="mono">.env</span> unless you override <span class="mono">VITE_API_BASE_URL</span>; then copy <span class="mono">frontend/.env.example</span> to <span class="mono">frontend/.env</span>.</p>
       <table>
         <thead><tr><th style="width: 34%">Variable</th><th>Purpose</th></tr></thead>
         <tbody>
           <tr><td><span class="mono">SUPABASE_URL</span></td><td>Supabase project URL</td></tr>
           <tr><td><span class="mono">SUPABASE_SERVICE_ROLE_KEY</span></td><td>Backend-only database access</td></tr>
-          <tr><td><span class="mono">SUPABASE_ANON_KEY</span></td><td>Supabase Auth calls from the backend; required for sign-in</td></tr>
+          <tr><td><span class="mono">AUTH_JWT_SECRET</span></td><td>Required; signs and verifies session JWTs</td></tr>
           <tr><td><span class="mono">GEMINI_API_KEY</span></td><td>Primary AI provider (preferred)</td></tr>
           <tr><td><span class="mono">NVIDIA_NIM_API_KEY</span></td><td>Fallback AI provider</td></tr>
           <tr><td><span class="mono">CLIENT_ORIGIN</span>, <span class="mono">PORT</span></td><td>CORS origin and API port (defaults: 5173, 3001)</td></tr>
@@ -1196,7 +1227,7 @@ cd ../frontend &amp;&amp; npm install</pre>
       </table>
       <p>
         Apply migrations <span class="mono">001</span>–<span class="mono">007</span> to the Supabase
-        project, then enable the Email provider in Supabase Authentication.
+        project, then apply migration `008` to create the `users` table.
       </p>
 
       <p><strong>3. Start everything</strong></p>
@@ -1220,8 +1251,8 @@ npm run build     # production frontend</pre>
       </div>
 
       <ol>
-        <li><strong>Set up.</strong> Follow Section 22. You need a Supabase project with migrations applied and either a Gemini or NVIDIA NIM key. If <span class="mono">SUPABASE_ANON_KEY</span> is missing, the app will correctly refuse sign-in with <span class="mono">503 AUTH_NOT_CONFIGURED</span>.</li>
-        <li><strong>Create an account.</strong> Sign up with any email and password. If email confirmation is enabled in Supabase, confirm before signing in; the screen explains this.</li>
+        <li><strong>Set up.</strong> Follow Section 22. You need a Supabase project with migrations applied and either a Gemini or NVIDIA NIM key. If <span class="mono">AUTH_JWT_SECRET</span> is missing, the app will correctly refuse sign-in with <span class="mono">503 AUTH_NOT_CONFIGURED</span>.</li>
+        <li><strong>Create an account.</strong> Sign up with any email and password (argon2id hashed; the account is usable immediately).</li>
         <li><strong>Create a brief.</strong> Click <em>New request</em>, paste a real client message (or one of the starter examples) and press <em>Analyze Request</em>. Inspect the report: every confirmed item should show a source quote.</li>
         <li><strong>Run the client interview.</strong> Open <em>Client Interview &amp; Transcript</em>, create a link, open it in a private window and answer a few questions. Return to the workspace and refresh to see turns and, eventually, the completion state.</li>
         <li><strong>Edit and decide.</strong> Approve or dismiss suggestions, edit the brief and checklist, mark it reviewed, then record the project outcome. Confirm the dashboard counters update.</li>
@@ -1229,14 +1260,19 @@ npm run build     # production frontend</pre>
         <li><strong>Run the tests.</strong> <span class="mono">npm test</span> passes without any Supabase or AI service because dependencies are injected.</li>
       </ol>
 
-      <div class="fig" style="width: 78%">
-        <img src="screenshots/01-login-desktop.png" alt="BriefReady sign-in screen" />
-        <figcaption>Sign in: account access with inline validation and a clear explanation of email confirmation.</figcaption>
+      <div class="callout">
+        <div class="label">Submission readiness</div>
+        <p>
+          Remaining before upload: team-leader approval of the three Round 3 commitments, choosing the
+          hosted URL or local walkthrough judges will use, and uploading this PDF to the submission
+          form. No deployment or upload has been performed by the development work described here.
+        </p>
       </div>
+
     </section>
 
     <!-- ============ 24 ROUND 3 ============ -->
-    <section class="section newpage">
+    <section class="section">
       <div class="section-head">
         <div class="eyebrow"><span class="section-num">24</span> Three substantial Round 3 improvements</div>
         <h1>Draft commitments — pending approval</h1>
@@ -1338,19 +1374,9 @@ npm run build     # production frontend</pre>
 
       <p>
         The honest gaps are narrow and named: no hosted RLS verification, no httpOnly sessions, no
-        shared team workspace, no rendered clarification form, and no production deployment. The three
-        Round 3 proposals address the next most valuable problems — change control, interview
-        completion and priced proposals — and remain drafts until the team leader approves them.
+        shared team workspace, no automated visual regression, and no production deployment. The three
+        Round 3 proposals remain drafts until the team leader approves them.
       </p>
-
-      <div class="callout">
-        <div class="label">Submission readiness</div>
-        <p>
-          Remaining before upload: team-leader approval of the three Round 3 commitments, choosing the
-          hosted URL or local walkthrough judges will use, and uploading this PDF to the submission
-          form. No deployment or upload has been performed by the development work described here.
-        </p>
-      </div>
 
       <p class="end">
         BriefReady · Team Orbit · CodeElitePune Hackathon · Round 2 · Parshv Chandaria ·

@@ -18,7 +18,6 @@ Each freelancer has an individual account.
 1. Open the app. If you are not signed in, the sign-in screen appears (client interview links are the
    only exception: they open the interview directly and never ask for an account).
 2. Choose **Create an account**, enter your email and a password of at least 8 characters, and submit.
-   If the deployment requires email confirmation, you are told to confirm before signing in.
 3. Sign in with the same email and password. The session is stored in `localStorage`
    (`briefready_session`) and is validated on every page load; it is refreshed automatically before it
    expires.
@@ -74,8 +73,16 @@ findings, missing findings, or intake-context fields. The freelancer can submit 
 `POST /api/briefs/:id/clarifications` (answers must reference existing, unanswered question ids; 1–12
 answers per call). Each accepted answer is processed to produce clarified facts (with ambiguity
 explanations when a fact is unclear) and adaptive follow-up questions; the editable brief can gain new
-deliverables sourced from clarified facts. The dedicated clarification answer UI component exists in
-`frontend/src/components/ClarificationsPanel.jsx` but is not currently rendered in the workspace views.
+deliverables sourced from clarified facts.
+
+Answers are recorded in the workspace **Clarifications** tab. Each question shows its priority, round,
+why it needs clarification, and either an answer field or the stored client answer. Submitting answers
+refreshes the report, open-question count, clarified-facts list and any new follow-up questions. Answers
+are append-only: a recorded answer cannot be edited, so a correction needs a new follow-up question.
+
+Vague wording is surfaced explicitly. Terms such as "modern", "simple" and "ASAP" are flagged by a
+configurable rule set, with the exact sentence preserved as evidence and a suggested question. The rule
+does not guess the meaning; the client's answer resolves the finding.
 
 ## 6. Client Interview
 
@@ -142,12 +149,15 @@ must reference a real confirmed fact, a clarified fact, or a persisted AI recomm
 
 ## 12. Known UI Limitations
 
-- The clarification-question answer form (`frontend/src/components/ClarificationsPanel.jsx`) is not
-  rendered in the workspace views; clarifications are reviewed in the report and resolved in the client
-  interview. The backend endpoint exists.
-- Each dialog traps focus independently; two dialogs open at once do not share a single focus scope.
+- Vague-term detection is rule-based and conservative. It flags explicit wording but cannot infer what
+  a client meant by an unlisted adjective; the client still has to clarify.
+- Clarification answers are append-only; a submitted answer cannot be edited.
+- Nested dialogs now share one focus scope (only the topmost traps keys), but there is no automated
+  visual-regression suite.
 - The interface was rendered and checked in a browser at 1440×900, 834×1112 and 390×844 (sign-in,
-  sign-up, dashboard, intake, report, interview management, evidence, editable brief, history and the
-  client interview). Very narrow or unusually short viewports were not separately audited.
-- Sign-in requires `SUPABASE_ANON_KEY` on the backend; without it the API returns
-  `503 AUTH_NOT_CONFIGURED` and the sign-in screen reports that authentication is unavailable.
+  sign-up, dashboard, intake, report, clarifications, interview management, evidence, editable brief,
+  history and the client interview). Very narrow or unusually short viewports were not separately
+  audited.
+- Sign-in requires `AUTH_JWT_SECRET` on the backend (for JWT session verification); without it the
+  API returns `503 AUTH_NOT_CONFIGURED` and the sign-in screen reports that authentication is
+  unavailable.

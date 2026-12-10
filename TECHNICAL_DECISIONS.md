@@ -87,13 +87,13 @@ implementation addresses them as follows:
 
 | Requirement / behaviour | Status | Notes |
 | --- | --- | --- |
-| Vague-term keyword detection for words like "modern", "simple", "ASAP". | NOT IMPLEMENTED (keyword rules) | Vague intake-context detection (e.g., vague target audience) is implemented; see D14. |
-| Clarification-question answer UI rendered in workspace views. | NOT IMPLEMENTED | `frontend/src/components/ClarificationsPanel.jsx` exists in source but is not rendered; the API endpoint is implemented. |
-| Nested/overlapping dialog focus trapping (shared focus scope). | NOT IMPLEMENTED | Each dialog traps focus independently (D15 only covers per-dialog behaviour). |
+| Vague-term keyword detection for words like "modern", "simple", "ASAP". | IMPLEMENTED (heuristic rules) | `backend/src/validators/vagueTermRules.js` flags explicit terms with verbatim evidence and a follow-up question. It ignores domain phrases and cannot infer intent; see D14. |
+| Clarification-question answer UI rendered in workspace views. | IMPLEMENTED | `frontend/src/components/ClarificationsPanel.jsx` is mounted as the workspace **Clarifications** tab and persists answers through the existing endpoint. Answers are append-only. |
+| Nested/overlapping dialog focus trapping (shared focus scope). | IMPLEMENTED | `frontend/src/utils/dialogFocusScope.js` keeps one stack; only the topmost dialog handles Escape/Tab and restores focus. |
 | Full page-by-page responsive and interactive verification of every view. | PARTIALLY VERIFIED | Primary screens were rendered and inspected in Chrome at 1440×900, 834×1112 and 390×844 against a seeded local backend (see `submission/screenshots/`). Not an automated visual-regression suite; unusual viewports were not audited. |
-| Moving session tokens from localStorage to an httpOnly cookie. | NOT IMPLEMENTED | Supabase Auth access/refresh tokens are stored in `localStorage` (`briefready_session`) and sent as `Authorization: Bearer`. |
+| Moving session tokens from localStorage to an httpOnly cookie. | NOT IMPLEMENTED | Auth access tokens are stored in `localStorage` (`briefready_session`) and sent as `Authorization: Bearer`. |
 | Production deployment configuration in the repository. | NOT IMPLEMENTED | No deployment config files committed; see [Setup and Deployment](SETUP_AND_DEPLOYMENT.md). |
-| Separate freelancer account / client record entity in the database. | IMPLEMENTED (freelancer accounts) | Freelancer accounts are Supabase Auth users referenced by `briefs.owner_user_id`; clients have no account and use the interview token. See [Data Model](DATA_MODEL.md). |
+| Separate freelancer account / client record entity in the database. | IMPLEMENTED (freelancer accounts) | Freelancer accounts are stored in the `users` table (argon2id password hashes); clients have no account and use the interview token. See [Data Model](DATA_MODEL.md). |
 
 ## 4. Where to Look Next
 

@@ -13,22 +13,29 @@ deployment. It does not contain any credential values.
 
 ## 2. Environment Variables (names only)
 
-Backend variables are read from the working directory's `.env` (see `.env.example`):
+Backend variables are read from `backend/.env` (see `backend/.env.example`). The frontend uses
+`frontend/.env` only for `VITE_API_BASE_URL` (see `frontend/.env.example`).
+
+Backend variables:
+
+Required:
+
+- `SUPABASE_URL` — Supabase project URL
+- `SUPABASE_SERVICE_ROLE_KEY` — backend-only; used for database access (never in the frontend)
+- `AUTH_JWT_SECRET` — required; strong random value used to sign and verify session JWTs
+- At least one AI provider: `GEMINI_API_KEY` (preferred) or `NVIDIA_NIM_API_KEY`
+
+Optional (defaults shown):
 
 - `PORT` (default 3001)
 - `CLIENT_ORIGIN` (CORS origin; default `http://localhost:5173`)
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY` (used by the backend to call Supabase Auth; never sent to the browser)
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `NVIDIA_NIM_API_KEY`
+- `NODE_ENV`
+- `GEMINI_MODEL` (default `gemini-3.5-flash-lite`)
 - `NVIDIA_NIM_BASE_URL` (default `https://integrate.api.nvidia.com/v1`)
 - `NVIDIA_NIM_MODEL` (default `nvidia/nemotron-3.5-bolt-e4b`)
 - `NVIDIA_NIM_TIMEOUT_MS` (default 30000; analysis timeout is 60000)
-- `GEMINI_API_KEY`
-- `GEMINI_MODEL` (default `gemini-3.5-flash-lite`)
-- `NODE_ENV`
 
-Frontend variable (read by Vite at build time):
+Frontend variable (optional; default `http://localhost:3001`; read by Vite at build time):
 
 - `VITE_API_BASE_URL`
 
@@ -36,7 +43,9 @@ The Gemini path is enabled only when `GEMINI_API_KEY` is set and does not start 
 
 ## 3. Local Setup
 
-1. Copy the template: `cp .env.example .env` (from the repository root; do not commit `.env`).
+1. Copy the backend example: `cp backend/.env.example backend/.env` (do not commit `.env`). The
+   frontend needs no `.env` unless you want to override `VITE_API_BASE_URL`; in that case copy
+   `frontend/.env.example` to `frontend/.env`.
 2. Install dependencies:
 
    ```bash
@@ -44,12 +53,11 @@ The Gemini path is enabled only when `GEMINI_API_KEY` is set and does not start 
    cd ../frontend && npm install
    ```
 
-3. Apply the SQL migrations in `backend/supabase/migrations/` (001–007) to the Supabase project, using
-   the Supabase CLI or the Supabase SQL editor. Migration `007` is required for authentication: without
-   it every brief is rejected by the `owner_user_id` column and the RLS policies.
-4. In the Supabase dashboard, enable the Email provider under Authentication → Providers. Password
-   sign-in is used. Email confirmation is optional; when it is enabled the signup screen tells the user
-   to confirm before signing in.
+3. Apply the SQL migrations in `backend/supabase/migrations/` (001–008) to the Supabase project, using
+   the Supabase CLI or the Supabase SQL editor. Migration `007` adds `owner_user_id` and per-user RLS
+   policies; migration `008` creates the `users` table for the custom email/password auth system.
+4. Custom authentication is email/password with argon2id password hashing. No Supabase Auth email
+   provider is required.
 5. From the repository root, start both services with one command:
 
    ```bash
@@ -81,11 +89,15 @@ The backend requires the Supabase tables. Migrations:
 - `007_add_auth_ownership_and_rls.sql` — adds `briefs.owner_user_id` (FK to `auth.users`), makes the
   legacy `owner_token_hash` nullable, and creates the per-user RLS policies for `briefs` and
   `interview_sessions`. It also revokes all `anon` access to both tables.
+- `008_create_users_table.sql` — creates the `public.users` table (id, unique email, argon2id
+  password_hash) for the custom email/password auth system. Only the service role can access it.
 
 RLS is enabled on `public.briefs` and `public.interview_sessions`. The backend accesses the database
 with the service role key (which bypasses RLS) and independently filters every query by the verified
-`auth.uid()`. The policies are defense in depth for any client that reaches PostgREST directly with a
-freelancer access token. `service_role` must never be shipped to the browser.
+freelancer identity from the session JWT. The policies are defense in depth for any client that
+reaches PostgREST directly with a freelancer access token. `service_role` must never be shipped to
+the browser. The `public.users` table (migration `008`) is accessed only through the service role
+client; no anon/authenticated access is granted to it.
 
 ### Applying migration 007 in production
 
@@ -171,13 +183,29 @@ See [Testing](TESTING.md) for details.
 3. Deploy the backend as a Node.js/Express service. Requirements:
 
    - CORS restricted to `CLIENT_ORIGIN` (the frontend origin).
-   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_ANON_KEY` set (database and Supabase
-     Auth reachable). `SUPABASE_ANON_KEY` stays server-side; the browser only calls `/api/auth/*`.
+   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `AUTH_JWT_SECRET` set (database access and custom auth sessions).
    - An AI provider configured: `GEMINI_API_KEY` (preferred) or `NVIDIA_NIM_API_KEY`
      (+ `NVIDIA_NIM_BASE_URL`, `NVIDIA_NIM_MODEL`, `NVIDIA_NIM_TIMEOUT_MS` as needed).
    - `PORT` set if the backend should listen on a specific port.
 
-No deployment configuration files are committed; the deployment must be provisioned externally.
+### Render blueprint
+
+A `render.yaml` is committed at the repository root defining the frontend as a Render static site
+(root directory `frontend`, build command `npm install && npm run build`, publish directory `dist`)
+with `VITE_API_BASE_URL` set to the deployed backend origin.
+
+### Deployed URLs (verified)
+
+- Frontend: `https://briefready-forntend.onrender.com`
+- Backend: `https://briefready-uo7g.onrender.com`
+
+Backend health check: `GET https://briefready-uo7g.onrender.com/api/health` returns
+`{ "status": "ok", "service": "briefready-backend", ... }`.
+
+The frontend is served as a static SPA with fallback to `index.html` (client interview routes such as
+`/interview/<token>` are relative paths). The frontend build must be produced with
+`VITE_API_BASE_URL` pointing at the backend origin (default `http://localhost:3001` for local
+development).
 
 ## 7. Troubleshooting
 
@@ -188,7 +216,7 @@ No deployment configuration files are committed; the deployment must be provisio
 | `503 KNOWLEDGE_LIBRARY_INCOMPLETE` | The knowledge library has fewer than the required 90 active lessons; load/consolidate the lesson data. |
 | `401 AUTH_REQUIRED` | The request has no `Authorization: Bearer` token; sign in first. |
 | `401 INVALID_SESSION` | The access token was rejected or has expired; the frontend refreshes with the refresh token, then returns to sign-in. |
-| `503 AUTH_NOT_CONFIGURED` | `SUPABASE_URL` or `SUPABASE_ANON_KEY` is missing on the backend. |
+| `503 AUTH_NOT_CONFIGURED` | `SUPABASE_URL` or `AUTH_JWT_SECRET` is missing on the backend. |
 | `409 EMAIL_TAKEN` | An account with that email already exists; sign in instead. |
 | `401 INVALID_CREDENTIALS` | Email or password is incorrect. |
 | Frontend cannot reach the API | Set `VITE_API_BASE_URL` to the backend origin before running the frontend build/dev server. |
@@ -199,9 +227,10 @@ No deployment configuration files are committed; the deployment must be provisio
 
 - Only variable names are documented here; no credentials are stored in this repository.
 - `.env` files must not be committed.
-- Identity comes only from a Supabase Auth access token verified on the server. Ownership ids in a
+- Identity comes only from a verified custom-auth access token (JWT signed with `AUTH_JWT_SECRET`,
+  verified for signature, expiry, issuer and audience). Ownership ids in a
   request body or custom headers are ignored.
-- Passwords are handled entirely by Supabase Auth; the backend never stores or logs them.
+- Passwords are hashed with argon2id; only the hash is stored (in the `users` table).
 - Interview tokens are stored as SHA-256 hashes and grant access only to one interview's public view.
 - Legacy `owner_token_hash` values are retained only for auditability and no longer authenticate anyone.
 - CORS is restricted to the configured client origin.

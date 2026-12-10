@@ -99,11 +99,17 @@ assistant mode, price/deadline discussion within freelancer-approved limits, out
 
 Delivered and supported by automated tests:
 
-- Freelancer workspace (dashboard, intake, brief workspace with report / interview / evidence / brief tabs).
+- Freelancer workspace (dashboard, intake, brief workspace with report / clarifications / interview / evidence / brief tabs).
 - Request analysis with strict evidence grounding (every confirmed/unclear item cites a verbatim source
   quote or clause index; unclear items record an ambiguity; missing items record a topic and reason).
 - Prioritised clarification questions (high/medium/low) targeting unclear findings, missing findings or
   intake-context fields.
+- A mounted **Clarifications** tab: answer open questions, see why each question exists, persist answers
+  with answer/fact provenance, and receive adaptive follow-up questions. Loading, empty, error and
+  success states are handled; submitted answers cannot be silently overwritten.
+- Configurable vague-term rules for "modern", "simple" and "ASAP": each detection keeps the exact
+  source sentence, explains why it needs clarification, and adds a follow-up question. Terms already
+  raised by the analysis are not duplicated, and domain phrases such as "simple interest" are ignored.
 - Client interview link creation, reuse of an open session, and regeneration (regeneration replaces the
   open session).
 - Public client interview page: one question at a time, plain-language explanation for each question,
@@ -125,9 +131,9 @@ Delivered and supported by automated tests:
 
 The interface is a single design system (warm paper surfaces, deep-teal brand, serif headings) shared by
 the freelancer workspace and the client interview, with responsive layouts for desktop, tablet and
-mobile. Primary screens — sign-in, sign-up, dashboard, intake, report, interview management, evidence,
-editable brief and the client interview — were rendered and inspected in a real browser at 1440×900,
-834×1112 and 390×844.
+mobile. Primary screens — sign-in, sign-up, dashboard, intake, report, clarifications, interview
+management, evidence, editable brief, history and the client interview — were rendered and inspected in
+a real browser at 1440×900, 834×1112 and 390×844.
 
 Not every planned capability is complete. The genuine gaps are listed under
 [Known Limitations](#known-limitations-and-future-improvements); [`ROUND_1_COMPLIANCE.md`](ROUND_1_COMPLIANCE.md)
@@ -144,9 +150,9 @@ records the requirement-by-requirement status.
 4. The client opens the link in a browser (no login) and answers one plain-language question at a time.
 5. When the interview completes (or cannot complete without the freelancer's decision), the session is
    stored as `completed` or `needs_freelancer_review`.
-6. The freelancer reviews the **Final Requirements Report**, resolves clarification questions,
-   approves or dismisses pending suggestions, edits the **Editable Brief & Checklist**, and marks the
-   brief reviewed.
+6. The freelancer reviews the **Final Requirements Report**, records client answers in the
+   **Clarifications** tab, approves or dismisses pending suggestions, edits the **Editable Brief &
+   Checklist**, and marks the brief reviewed.
 7. The project outcome can be set to **Converted** or **Rejected** (with a rejection reason for
    rejections), and all data is listed on the **Dashboard** and in the workspace history.
 
@@ -163,11 +169,11 @@ records the requirement-by-requirement status.
   link handover and client turns, with a shared 90-lesson reasoning library) when `GEMINI_API_KEY` is set;
   NVIDIA NIM (chat completions, JSON mode) as fallback for analysis, clarification processing,
   interview start question and turn evaluation.
-- **Auth model:** each freelancer signs up and signs in with a Supabase Auth account. The backend
+- **Auth model:** each freelancer signs up and signs in through a custom authentication service
+  (argon2id password hashing plus self-managed JWT sessions). The backend
   exchanges credentials through `/api/auth/*`, returns the session tokens to the browser, and verifies
   the `Authorization: Bearer <access token>` header on every protected route. Ownership comes only from
-  that verified identity (`briefs.owner_user_id`), never from client-supplied ids. Row Level Security
-  policies back the same rule for direct PostgREST access. Client interview links use unguessable
+  that verified identity (`briefs.owner_user_id`), never from client-supplied ids. Client interview links use unguessable
   256-bit tokens, stored as SHA-256 hashes, and need no freelancer account.
 
 Details: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DATA_MODEL.md`](DATA_MODEL.md),
@@ -183,19 +189,21 @@ Details: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DATA_MODEL.md`](DATA_MODEL.md),
 ## Prerequisites
 
 - Node.js (with npm).
-- A Supabase project (PostgreSQL) with migrations `001`–`007` applied.
-- Supabase Auth enabled (email/password provider) with `SUPABASE_URL` and `SUPABASE_ANON_KEY` set on the
-  backend. The first account can be created from the signup screen.
+- A Supabase project (PostgreSQL) with migrations `001`–`008` applied. Migration `008` creates the
+  `users` table used by the custom authentication service. The backend requires
+  `AUTH_JWT_SECRET` to be set (strong random value) for JWT session signing and verification.
 - At least one AI provider configured, or the corresponding AI functions can be injected by tests.
 
 ## Local Installation
 
-1. Copy the environment template and fill in variable names only (never commit `.env` files):
+1. Copy the backend environment example to `backend/.env` and fill in variable names only
+   (never commit `.env` files):
    ```bash
-   cp .env.example .env
+   cp backend/.env.example backend/.env
    ```
-   The backend loads `.env` from the current working directory; the frontend reads
-   `VITE_API_BASE_URL` at build time.
+   The frontend needs no `.env` by default: `VITE_API_BASE_URL` is optional and defaults to
+   `http://localhost:3001`. Copy `frontend/.env.example` to `frontend/.env` only if you need to
+   override the API base URL.
 2. Install dependencies:
    ```bash
    cd backend && npm install
@@ -214,11 +222,14 @@ Details: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DATA_MODEL.md`](DATA_MODEL.md),
 
 ## Environment Variables (names only)
 
-Backend: `PORT`, `CLIENT_ORIGIN`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (used by the backend for Supabase Auth),
-`SUPABASE_SERVICE_ROLE_KEY`, `NVIDIA_NIM_API_KEY`, `NVIDIA_NIM_BASE_URL`, `NVIDIA_NIM_MODEL`,
-`NVIDIA_NIM_TIMEOUT_MS`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `NODE_ENV`.
+Backend (set in `backend/.env`; copy `backend/.env.example` to `backend/.env`): `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY` (backend-only database access), `AUTH_JWT_SECRET` (strong random
+value for signing session JWTs), `GEMINI_API_KEY` or `NVIDIA_NIM_API_KEY` (at least one AI provider), plus optional
+`PORT`, `CLIENT_ORIGIN`, `NODE_ENV`, `GEMINI_MODEL`, `NVIDIA_NIM_BASE_URL`, `NVIDIA_NIM_MODEL`,
+`NVIDIA_NIM_TIMEOUT_MS`.
 
-Frontend: `VITE_API_BASE_URL`.
+Frontend (optional; copy `frontend/.env.example` to `frontend/.env` only if overriding the API
+base URL): `VITE_API_BASE_URL` (default `http://localhost:3001`).
 
 ## Development Commands
 
@@ -270,11 +281,14 @@ because client interview links are relative (`/interview/<token>`) and the clien
 
 ## Deployment Overview
 
-- The backend is a Node.js/Express server; no deployment configuration is committed.
+- The backend is a Node.js/Express server.
 - CORS is restricted to `CLIENT_ORIGIN` (default `http://localhost:5173`).
 - The database must be reachable via `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 - AI providers must be configured via `GEMINI_API_KEY` (preferred) or `NVIDIA_NIM_API_KEY`.
 - The frontend must be served by a host with SPA fallback for `/interview/*`.
+- A `render.yaml` at the repository root defines the frontend as a Render static site (root directory
+  `frontend`, build command `npm install && npm run build`, publish directory `dist`) with
+  `VITE_API_BASE_URL` set to the deployed backend origin.
 
 ## Repository Structure
 
@@ -282,7 +296,7 @@ because client interview links are relative (`/interview/<token>`) and the clien
 .
 ├── backend/
 │   ├── src/            # Express app, routes, schemas, services, validators, db, training
-│   ├── supabase/migrations/  # SQL migrations 001–007 (007 = auth ownership + RLS)
+│   ├── supabase/migrations/  # SQL migrations 001–008 (007 = auth ownership + RLS)
 │   └── tests/          # Node test runner suite
 ├── frontend/
 │   ├── src/            # React app, components, API client, utils
@@ -311,37 +325,38 @@ because client interview links are relative (`/interview/<token>`) and the clien
 **Implemented, but requires external configuration**
 
 - Persistence requires a Supabase project with migrations `001`–`007` applied.
-- Sign-in, sign-up, refresh and sign-out require `SUPABASE_ANON_KEY` on the backend. Without it the API
-  returns `503 AUTH_NOT_CONFIGURED` and no account can be created; this is a configuration state, not a
-  UI defect.
+- Sign-in, sign-up and session verification require `AUTH_JWT_SECRET` on the backend (for JWT
+  signing and verification). Without it token-based session verification returns `503`; this is a
+  configuration state, not a UI defect.
 - AI analysis and interview turns require `GEMINI_API_KEY` (preferred) or `NVIDIA_NIM_API_KEY`.
   Without either, AI endpoints return `503 AI_NOT_CONFIGURED`.
 - The proposal assumed "no integrations are required"; the delivered product intentionally uses
   Supabase for persistence/auth and one AI provider. The automated suite exercises both through
   injected fakes, so it needs no live services.
 
-**Implemented but not yet verified against the hosted service**
+**Verified against the hosted service**
 
-- Row Level Security policies in migration `007` are defined and covered by the ownership tests at the
-  application layer, but they have not been exercised against a live Supabase project. The two-account
-  verification procedure is documented in [`SETUP_AND_DEPLOYMENT.md`](SETUP_AND_DEPLOYMENT.md).
-- Live Supabase Auth (hosted email/password provider) and live Gemini/NVIDIA NIM responses are not part
-  of the automated suite.
+- Migrations `001`–`008` were applied to the hosted Supabase project; the `users` table exists.
+- Live custom auth (argon2id + JWT) was verified end to end: signup, login, session verification,
+  refresh and logout against the hosted database.
+- A real Gemini API call succeeded (model `gemini-3.5-flash-lite`).
+
+**Implemented with honest limits**
+
+- Vague-term detection is rule-based and deliberately conservative. It finds explicit "modern", "simple"
+  and "ASAP" wording in the original request and asks the client to define it; it cannot infer intent
+  from arbitrary adjectives. Vague intake context (for example a vague target audience) is detected too.
+- Clarification answers are append-only: they persist with answer and fact provenance and update open
+  questions, but a submitted answer cannot be edited. A correction requires a new follow-up question.
+- Nested dialogs share one focus scope: only the topmost dialog traps Tab/Escape, background dialogs
+  ignore those keys, and focus returns to that dialog's trigger. Automatic visual-regression testing is
+  still absent; layout checks are manual at three viewport widths.
 
 **Not implemented**
 
-- Detection of vague terms such as "modern", "simple" or "ASAP" as explicit keyword rules. Vague intake
-  context (for example a vague target audience) is detected; free-text adjectives are not classified by a
-  dedicated rule set.
-- A rendered answer form for freelancer clarification questions. The component
-  (`frontend/src/components/ClarificationsPanel.jsx`) and the API endpoint
-  (`POST /api/briefs/:id/clarifications`) exist, but the panel is not mounted in the workspace; questions
-  are reviewed through the report and addressed in the client interview.
-- Shared focus scope for nested dialogs. Each dialog traps focus independently and restores it on close,
-  but two dialogs open at once do not coordinate a single focus scope.
 - Moving the session tokens from `localStorage` (`briefready_session`) to httpOnly cookies; this needs
   backend session support.
-- Production deployment configuration (hosting, TLS, CDN, SPA rewrite) is not committed.
+- Full production deployment (hosting, TLS, CDN, SPA rewrite rules) is not configured in this repo beyond the `render.yaml` blueprint for the frontend static site.
 
 **Known edge cases**
 

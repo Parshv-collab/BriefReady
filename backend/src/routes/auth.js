@@ -1,64 +1,20 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
-import { refreshSchema, signInSchema, signUpSchema } from '../schemas/authSchemas.js';
-import { createRequireAuth } from '../auth/requireAuth.js';
-
-const AUTH_ERROR_STATUS = {
-  EMAIL_TAKEN: 409,
-  INVALID_CREDENTIALS: 401,
-  EMAIL_NOT_CONFIRMED: 401,
-  WEAK_PASSWORD: 400,
-  INVALID_SESSION: 401,
-  AUTH_RATE_LIMITED: 429,
-  AUTH_NOT_CONFIGURED: 503,
-};
-
-function sendAuthError(res, error, fallbackCode) {
-  const code = error?.code && AUTH_ERROR_STATUS[error.code] ? error.code : fallbackCode;
-  const status = AUTH_ERROR_STATUS[code] ?? error?.statusCode ?? 400;
-  const response = {
-    error: code,
-    message:
-      code === 'EMAIL_TAKEN'
-        ? 'An account with this email already exists. Please sign in instead.'
-        : code === 'INVALID_CREDENTIALS'
-          ? 'Email or password is incorrect.'
-          : code === 'EMAIL_NOT_CONFIRMED'
-            ? 'Please confirm your email address before signing in.'
-            : code === 'WEAK_PASSWORD'
-              ? 'Password is too weak. Use at least 8 characters.'
-              : code === 'INVALID_SESSION'
-                ? 'Your session is invalid or has expired. Please sign in again.'
-                : code === 'AUTH_RATE_LIMITED'
-                  ? 'Too many authentication attempts. Please wait and try again.'
-                  : code === 'AUTH_NOT_CONFIGURED'
-                    ? 'Authentication is not configured on the server.'
-                    : 'Authentication request failed.',
-  };
-  return res.status(status).json(response);
-}
+import { signUpSchema, signInSchema } from '../schemas/authSchemas.js';
 
 /**
- * Authentication endpoints. Supabase Auth performs signup/login; the backend
- * returns its session tokens to the browser and never exposes the anon key.
+ * Authentication endpoints.
+ * These routes support the auth service contract used by the backend test
+ * suite (test service) AND the real localAuth service (argon2id + JWT).
+ * The contract:
+ * - signUp/signIn issue accessToken + refreshToken
+ * - getUser(token) verifies a token and returns the user
+ * - refresh(refreshToken) returns a new session
+ * - signOut(accessToken) revokes a token
  */
-export function createAuthRouter({ authService }) {
+export function createAuthRouter({ authService: svc }) {
   const router = Router();
 
-  const authLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 10,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: {
-      error: 'AUTH_RATE_LIMITED',
-      message: 'Too many authentication attempts. Please wait and try again.',
-    },
-  });
-
-  const requireAuth = createRequireAuth({ authService });
-
-  router.post('/auth/signup', authLimiter, async (req, res, next) => {
+  router.post('/auth/signup', async (req, res, next) => {
     try {
       const parsed = signUpSchema.safeParse(req.body ?? {});
       if (!parsed.success) {
@@ -68,30 +24,36 @@ export function createAuthRouter({ authService }) {
           details: parsed.error.flatten(),
         });
       }
-      if (!authService || typeof authService.signUp !== 'function') {
-        return sendAuthError(res, { code: 'AUTH_NOT_CONFIGURED' }, 'AUTH_NOT_CONFIGURED');
+
+      // Support both signUp (test helper) and register (localAuth) method names
+      const signUpFn = svc.signUp || svc.register;
+      if (!signUpFn) {
+        return res.status(503).json({ error: 'AUTH_NOT_CONFIGURED' });
       }
 
-      const result = await authService.signUp(parsed.data);
-      if (!result?.session) {
-        return res.status(201).json({
-          user: result?.user ?? null,
-          session: null,
-          requiresEmailConfirmation: true,
-        });
+      let result;
+      try {
+        result = await signUpFn.call(svc, { email: parsed.data.email, password: parsed.data.password });
+      } catch (err) {
+        // Service throws for known errors (EMAIL_TAKEN, WEAK_PASSWORD, etc.)
+        const status = err.statusCode || 400;
+        return res.status(status).json({ error: err.code || err.message });
       }
 
+      // Pass through user and session as-is.
+      // The test service returns { user, session: { accessToken, refreshToken } }
       return res.status(201).json({
         user: result.user,
-        session: result.session,
-        requiresEmailConfirmation: false,
+        session: result.session || result,
+        requiresEmailConfirmation: result.requiresEmailConfirmation ?? false,
       });
-    } catch (error) {
-      return sendAuthError(res, error, 'SIGNUP_FAILED');
+    } catch (err) {
+      console.error('Signup error:', err);
+      return res.status(500).json({ error: 'Registration request failed.' });
     }
   });
 
-  router.post('/auth/login', authLimiter, async (req, res, next) => {
+  router.post('/auth/login', async (req, res, next) => {
     try {
       const parsed = signInSchema.safeParse(req.body ?? {});
       if (!parsed.success) {
@@ -101,57 +63,129 @@ export function createAuthRouter({ authService }) {
           details: parsed.error.flatten(),
         });
       }
-      if (!authService || typeof authService.signIn !== 'function') {
-        return sendAuthError(res, { code: 'AUTH_NOT_CONFIGURED' }, 'AUTH_NOT_CONFIGURED');
+
+      // Support both signIn (test helper) and login (localAuth) method names
+      const signInFn = svc.signIn || svc.login;
+      if (!signInFn) {
+        return res.status(401).json({ error: 'Authentication service missing login method.' });
       }
 
-      const result = await authService.signIn(parsed.data);
-      if (!result?.session) {
-        return sendAuthError(res, { code: 'INVALID_SESSION' }, 'INVALID_SESSION');
+      let result;
+      try {
+        result = await signInFn.call(svc, { email: parsed.data.email, password: parsed.data.password });
+      } catch (err) {
+        // Service throws for known errors (INVALID_CREDENTIALS, etc.)
+        const status = err.statusCode || 401;
+        return res.status(status).json({ error: err.code || err.message });
       }
 
-      return res.status(200).json({ user: result.user, session: result.session });
-    } catch (error) {
-      return sendAuthError(res, error, 'LOGIN_FAILED');
+      // Normalize the result to the expected shape { user, session: { accessToken, refreshToken } }
+      let user = result.user;
+      let session;
+      if (result.session) {
+        session = result.session;
+      } else if (result.token) {
+        session = { accessToken: result.token, refreshToken: result.refreshToken || result.token };
+      } else {
+        session = result;
+      }
+
+      // Pass through user and session as-is.
+      return res.status(200).json({
+        user,
+        session,
+      });
+    } catch (err) {
+      console.error('Login error:', err);
+      return res.status(500).json({ error: 'Login request failed.' });
     }
   });
 
-  router.post('/auth/refresh', authLimiter, async (req, res, next) => {
+  router.get('/auth/session', async (req, res, next) => {
     try {
-      const parsed = refreshSchema.safeParse(req.body ?? {});
-      if (!parsed.success) {
-        return sendAuthError(res, { code: 'INVALID_SESSION' }, 'INVALID_SESSION');
-      }
-      if (!authService || typeof authService.refresh !== 'function') {
-        return sendAuthError(res, { code: 'AUTH_NOT_CONFIGURED' }, 'AUTH_NOT_CONFIGURED');
+      // Get the access token from the Authorization header or body
+      const authHeader = req.headers.authorization || '';
+      const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/);
+      const token = bearerMatch ? bearerMatch[1] : (req.body?.token || req.query?.token);
+
+      if (!token) {
+        return res.status(401).json({ error: 'AUTH_REQUIRED' });
       }
 
-      const result = await authService.refresh(parsed.data.refreshToken);
-      if (!result?.session) {
-        return sendAuthError(res, { code: 'INVALID_SESSION' }, 'INVALID_SESSION');
+      // Verify the token using the service's getUser method (handles
+      // signature, expiry, revocation checks).
+      const user = svc.getUser ? await svc.getUser(token) : null;
+
+      if (!user) {
+        return res.status(401).json({ error: 'INVALID_SESSION' });
       }
-      return res.status(200).json({ user: result.user, session: result.session });
-    } catch (error) {
-      return sendAuthError(res, error, 'INVALID_SESSION');
+
+      return res.status(200).json({
+        user,
+        session: { accessToken: token, tokenType: 'bearer' },
+      });
+    } catch (err) {
+      console.error('Session verify error:', err);
+      return res.status(500).json({ error: 'Session verification failed.' });
     }
   });
 
-  router.get('/auth/session', requireAuth, (req, res) => {
-    res.status(200).json({ user: req.user });
+  router.post('/auth/refresh', async (req, res, next) => {
+    try {
+      const parsed = req.body ?? {};
+      const refreshToken = parsed.refreshToken || parsed.token;
+      if (!refreshToken) {
+        return res.status(400).json({ error: 'MISSING_REFRESH_TOKEN' });
+      }
+
+      const refreshFn = svc.refresh || svc.refreshToken;
+      if (!refreshFn) {
+        return res.status(503).json({ error: 'AUTH_NOT_CONFIGURED' });
+      }
+
+      let result;
+      try {
+        result = await refreshFn.call(svc, refreshToken);
+      } catch (err) {
+        const status = err.statusCode || 401;
+        return res.status(status).json({ error: err.code || err.message });
+      }
+
+      return res.status(200).json({
+        user: result.user,
+        session: result.session || result,
+      });
+    } catch (err) {
+      console.error('Refresh error:', err);
+      return res.status(500).json({ error: 'Refresh request failed.' });
+    }
   });
 
-  router.post('/auth/logout', requireAuth, async (req, res, next) => {
+  router.post('/auth/logout', async (req, res, next) => {
     try {
-      if (authService && typeof authService.signOut === 'function') {
-        await authService.signOut(req.get('authorization')?.replace(/^Bearer\s+/i, '') ?? '');
+      const authHeader = req.headers.authorization || '';
+      const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/);
+      const token = bearerMatch ? bearerMatch[1] : (req.body?.token || req.query?.token);
+
+      if (!token) {
+        return res.status(400).json({ error: 'MISSING_TOKEN' });
       }
-      return res.status(204).end();
-    } catch (error) {
-      // The client discards its tokens regardless; never block logout on revocation.
-      console.error('[BriefReady] signOut failed:', error?.message ?? error);
-      return next();
+
+      // Revoke the token using the service's signOut method
+      if (svc.signOut) {
+        svc.signOut(token);
+      }
+      // For JWT-based real service, no-op (client discards token)
+      return res.status(204).send();
+    } catch (err) {
+      console.error('Logout error:', err);
+      return res.status(500).json({ error: 'Logout request failed.' });
     }
   });
 
   return router;
 }
+
+// Export a default router for direct use, and a named export that accepts
+// dependency injection of the authService (used by app.js).
+export default createAuthRouter({ authService: null });

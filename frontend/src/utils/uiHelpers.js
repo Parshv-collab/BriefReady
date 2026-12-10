@@ -124,6 +124,77 @@ export async function copyTextToClipboard(clipboardLike, text) {
   }
 }
 
+/**
+ * Surfaces the projects that actually need the freelancer next. Only states
+ * with a concrete action qualify, so this is never a decorative "activity"
+ * widget: expired links, interviews awaiting review, and briefs ready to read.
+ */
+export function getAttentionItems(projects, limit = 3) {
+  const items = [];
+  for (const project of projects ?? []) {
+    if (project.pipelineStatus === "needs_attention") {
+      items.push({
+        project,
+        priority: 0,
+        reason:
+          project.interviewStatus === "needs_freelancer_review"
+            ? "Interview finished with open decisions"
+            : "Client link expired before completion",
+        action: "Review",
+      });
+    } else if (project.pipelineStatus === "brief_ready") {
+      items.push({
+        project,
+        priority: 1,
+        reason: project.briefReviewedAt
+          ? "Interview complete — brief already reviewed"
+          : "Client interview complete — brief ready to review",
+        action: "Review brief",
+      });
+    }
+  }
+
+  return items
+    .sort((a, b) => {
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      return (
+        new Date(b.project.lastActivityAt ?? 0).getTime() -
+        new Date(a.project.lastActivityAt ?? 0).getTime()
+      );
+    })
+    .slice(0, Math.max(0, limit));
+}
+
+/**
+ * Builds the clarification queue from both analysis questions and adaptive
+ * follow-ups. Answers are matched by questionId, so only questions without a
+ * persisted answer are presented as open.
+ */
+export function getClarificationQueue(brief) {
+  const questions = [
+    ...(brief?.clarificationQuestions ?? []).map((q) => ({ ...q, round: 1 })),
+    ...(brief?.followUpQuestions ?? []).map((q) => ({ ...q, round: q.round ?? 2 })),
+  ];
+  const answers = brief?.clarificationAnswers ?? [];
+  const answeredQuestionIds = new Set(answers.map((a) => a.questionId));
+  const openQuestions = questions.filter(
+    (q) => !answeredQuestionIds.has(q.id),
+  );
+  const answeredCount = questions.filter((q) =>
+    answeredQuestionIds.has(q.id),
+  ).length;
+
+  return {
+    questions,
+    answers,
+    clarifiedFacts: brief?.clarifiedFacts ?? [],
+    openQuestions,
+    openCount: openQuestions.length,
+    answeredCount,
+    isComplete: questions.length > 0 && openQuestions.length === 0,
+  };
+}
+
 /** U-03/U-04: one canonical approval path; only offer confirmation when it overwrites. */
 export function describeSuggestionOverwrite(
   field,

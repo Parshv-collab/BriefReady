@@ -73,8 +73,8 @@ Authentication is part of the app shell, not a visual nicety: the workspace is o
 | `frontend/src/components/EvidenceAndFindings.jsx` | Source evidence: original request preserved verbatim, contextual intake (not verified scope), and findings classified as Confirmed / Unclear / Missing with evidence quotes. |
 | `frontend/src/components/HistoryDrawer.jsx` | Workspace history drawer listing saved briefs (uses the shared dialog-focus hook). |
 | `frontend/src/components/ClientInterviewPage.jsx` | Public client interview: loads the interview view, shows the current question with a plain-language explanation, conversation history, progress indicator, answer submission (idempotency key per attempt), version conflict handling, and completion screen. |
-| `frontend/src/components/ClarificationsPanel.jsx` | Clarification question list with answer submission. **Note:** this component exists in source but is not currently rendered by any workspace view; the backend supports the clarification submission endpoint. |
-| `frontend/src/utils/focusTrap.js`, `frontend/src/hooks/useDialogFocus.js` | Shared dialog focus management: initial focus, Tab wrapping within the dialog, Escape to close, focus restoration, and scroll locking. Used by `ConfirmDialog`, `HistoryDrawer`, `DashboardView` outcome dialog, and `AppShell` mobile menu. |
+| `frontend/src/components/ClarificationsPanel.jsx` | The workspace **Clarifications** tab: builds the queue from analysis questions and adaptive follow-ups, presents why each question exists, submits answers to `POST /api/briefs/:id/clarifications`, and renders clarified facts with provenance. Empty, loading, error and success states are handled. |
+| `frontend/src/utils/focusTrap.js`, `frontend/src/utils/dialogFocusScope.js`, `frontend/src/hooks/useDialogFocus.js` | Shared dialog focus management: initial focus, Tab wrapping, Escape, focus restoration, scroll locking, and a single stack so only the topmost nested dialog traps keys or restores focus. Used by `ConfirmDialog`, `HistoryDrawer`, `DashboardView` outcome dialog, and `AppShell` mobile menu. |
 | `frontend/src/utils/uiHelpers.js` | Small UI helpers (button labels, interview step formatting, interview URL resolution, error message mapping). |
 
 Styling is Tailwind utility classes defined in `frontend/src/index.css`.
@@ -95,13 +95,13 @@ Middleware, in order:
 4. Routers: `/api` auth routes (signup, login, refresh, session, logout), `/api/interview` (public
    interview token routes + authenticated brief interview routes) and `/api/briefs` (analysis, briefs,
    dashboard, interview management). Protected routers mount `createRequireAuth({ authService })`,
-   which verifies the bearer token with Supabase Auth and sets `req.ownerId` from the verified user id.
+   which verifies the bearer token with the custom auth service (JWT signature, expiry, issuer, audience verification) and sets `req.ownerId` from the verified user id.
 5. JSON payload error handler: `entity.too.large` -> 413 `PAYLOAD_TOO_LARGE`; malformed JSON -> 400 `MALFORMED_JSON`.
 6. Centralized error handler: structured `{ error, message }` responses; server errors (>= 500) are logged and, in production, return a generic message.
 
 ### Routes
 
-Briefs router (`backend/src/routes/briefs.js`), all requiring a verified Supabase Auth session except `GET /api/health`:
+Briefs router (`backend/src/routes/briefs.js`), all requiring a verified custom auth session except `GET /api/health`:
 
 - `POST /api/analyze` — body `{ originalRequest, intakeContext?, clientLabel? }`; validates with Zod; runs the developer analysis (Gemini when enabled, otherwise the injected `analyzeWithAI`); validates and assembles the result; persists the brief; returns 201 with the saved brief.
 - `GET /api/dashboard` — returns computed workspace metrics (see `backend/src/utils/dashboardMetrics.js`).
@@ -128,6 +128,10 @@ validated by strict schemas and validators before being persisted; AI output is 
   evidence (each confirmed/unclear item must cite a `sourceClauseIndex` or an exact `sourceQuote`
   substring), duplicate detection, deliverable provenance validation, clarification answer validation
   (question ids must exist and not already be answered), and merge rules that never invent facts.
+- `vagueTermRules`: a configurable rule set for explicit vague wording ("modern", "simple", "ASAP").
+  Detections become ordinary unclear findings with the exact sentence as `sourceQuote` and are linked
+  to a clarification question; domain phrases such as "simple interest" are ignored and a term already
+  raised by the analysis is not duplicated.
 - `interviewValidator`: build the gap registry (deterministic gap ids for missing/unclear/context
   targets), segment client answers, validate first questions and turn evaluation output (extracted
   facts with evidence provenance, answer assessment, gap evaluations, next question, report summary),
@@ -198,12 +202,16 @@ independentValidator, trainer) is available in `backend/src/training/`.
 
 ## 4. Authentication and Authorization
 
-- **Freelancer accounts (Supabase Auth):** `POST /api/auth/signup|login` call Supabase Auth from the
-  backend and return `{ user, session }`; the browser stores the session in localStorage
-  (`briefready_session`) and never sees the anon key. `GET /api/auth/session` verifies the token on page
-  load, `POST /api/auth/refresh` rotates it, and `POST /api/auth/logout` revokes it server-side.
+- **Freelancer accounts (custom auth: argon2id + JWT):** `POST /api/auth/signup|login` call the
+  custom auth service (argon2id password hashing; JWT sessions signed with `AUTH_JWT_SECRET`) and
+  return `{ user, session }`; the browser stores the session in localStorage
+  (`briefready_session`) and never sees the secret. `GET /api/auth/session` verifies the token on page
+  load (signature, expiry, issuer, audience verification), `POST /api/auth/refresh` issues a fresh session for the same user, and
+  `POST /api/auth/logout` discards the stored token client-side (the test auth service revokes
+  it server-side; the real JWT service has no revocation store).
 - **Request verification:** `createRequireAuth` (`backend/src/auth/requireAuth.js`) reads
-  `Authorization: Bearer <token>`, calls Supabase Auth `auth.getUser`, and sets `req.user` and
+  `Authorization: Bearer <token>`, calls the custom auth service token verification, and sets
+  `req.user` and
   `req.ownerId` from the verified user. All brief/interview-management routes require it;
   `GET /api/health`, `/api/auth/signup|login|refresh`, and public interview routes do not.
 - **Ownership:** repository methods filter by `req.ownerId`; `/api/analyze` writes it as
@@ -254,8 +262,8 @@ Confirmed by source and tests:
 - AI envelope version 2 with prototype-pollution protection and bounded extensions.
 - Fallback provider (NVIDIA NIM) preserved when Gemini is not configured.
 - Dialog focus management added to workspace dialogs (initial focus, Tab wrap, Escape, focus restore,
-  scroll lock) via a shared hook; each dialog owns its focus scope, so nested/overlapping dialogs are
-  not coordinated under a single scope (known limitation).
+  scroll lock) through one shared stack: only the topmost nested dialog handles keys and restores focus,
+  while background dialogs ignore them.
 
 Reasonable explanations inferred from implementation (not separately recorded decisions):
 
@@ -263,7 +271,8 @@ Reasonable explanations inferred from implementation (not separately recorded de
   cookie architecture would require backend changes. The account-scoped interview URL cache is also in
   localStorage.
 - Returning relative interview URLs; production hosts must rewrite `/interview/*` to the SPA.
-- The clarification-question answer UI component exists but is not currently rendered.
+- Clarification answers are append-only by design; corrections require a new follow-up question rather
+  than editing a persisted client answer.
 
 ## 7. Existing vs. Proposed Future Architecture
 

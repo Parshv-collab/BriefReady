@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { aiAnalysisOutputSchema } from '../schemas/briefSchemas.js';
 import { unwrapAiEnvelope } from '../schemas/aiEnvelope.js';
 import { segmentClientAnswer } from './interviewValidator.js';
+import { detectVagueTerms } from './vagueTermRules.js';
 
 const VAGUE_AUDIENCE_TERMS = [
   'everyone',
@@ -303,6 +304,42 @@ export function validateAndAssembleBrief({
       rationale:
         'The stated target audience is too broad to make concrete design, onboarding, or feature decisions.',
       target: { kind: 'context', field: 'targetAudience' },
+    });
+  }
+
+  // 8b. Explicit vague-term rules. Detections are appended as ordinary unclear
+  // findings with a verbatim source quote, then linked to a clarification
+  // question. They never create or alter deliverables.
+  const vagueCoverageText = [
+    ...clarificationQuestions.map((q) => `${q.question} ${q.rationale}`),
+    ...unclear.map((u) => `${u.statement} ${u.ambiguity}`),
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  for (const detection of detectVagueTerms(originalRequest, {
+    existingText: vagueCoverageText,
+  })) {
+    if (clarificationQuestions.length >= 12 || unclear.length >= 18) break;
+
+    const findingId = `u${unclear.length + 1}`;
+    unclear.push({
+      id: findingId,
+      statement: detection.statement,
+      ambiguity: detection.why,
+      sourceQuote: detection.sourceQuote,
+      detectedBy: 'vague_term_rule',
+      ruleId: detection.ruleId,
+      term: detection.term,
+    });
+    clarificationQuestions.push({
+      id: `q${clarificationQuestions.length + 1}`,
+      priority: detection.priority,
+      question: detection.question,
+      rationale: detection.rationale,
+      target: { kind: 'unclear', findingId },
+      detectedBy: 'vague_term_rule',
+      ruleId: detection.ruleId,
     });
   }
 

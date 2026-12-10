@@ -28,7 +28,7 @@ tests directory is executed.
 
 ## 2. Test Inventory and Coverage
 
-Backend (35 test files, 170 tests, all passing):
+Backend (36 test files, 178 tests, all passing):
 
 | File | Coverage |
 | --- | --- |
@@ -60,16 +60,18 @@ Backend (35 test files, 170 tests, all passing):
 | `task4HandoverFixes.test.js` | Handover fixes from the task-4 audit (separation of original request, gap registry, confirmed requirements, unapproved suggestions, unresolved items). |
 | `trainingPipeline.test.js` | Training pipeline scripts (distiller, evaluator, independent validator) run on synthetic data. |
 | `validation.test.js` | Analysis/clarification validation gates: evidence grounding, duplicates, ambiguity requirements, deliverable source validation, clarification answer validation. |
+| `vagueTerms.test.js` | Configurable vague-term rules: positive terms (modern/simple/ASAP), domain-phrase negatives ("simple interest"), concrete-date context, one detection per term, no duplication of an existing finding, verbatim evidence and question targets, and no invented deliverables. |
 
-Frontend (5 test files, 25 tests, all passing):
+Frontend (6 test files, 31 tests, all passing):
 
 | File | Coverage |
 | --- | --- |
 | `auth.test.js` | Frontend auth flow: signup persists a session, duplicate/weak signup rejected, login success and failure, logout clears and revokes, invalid and expired sessions are cleared, refresh rotates an expired token. |
 | `focusTrap.test.js` | Dialog focus management: initial focus, Tab wrapping within the dialog, Escape to close, focus restoration, scroll lock. |
+| `dialogFocusScope.test.js` | Nested dialogs: topmost-only Escape/Tab routing, background dialogs ignore keys, focus restoration only from the topmost dialog, and reference-counted scroll locking. |
 | `integration.test.js` | End-to-end API integration with an in-memory server: signup, full lifecycle (analyze -> brief -> interview link -> client answer -> report), multi-round clarifications, manual edits, version conflicts, account isolation, session-expiry handling, friendly server/network errors. |
 | `interviewIntegration.test.js` | Interview lifecycle integration: create session, public view, answer submission, report generation, clarification flow from interview context. |
-| `uxRegression.test.js` | UX regression checks for workspace views, navigation, dialog behaviour, and known limitations. |
+| `uxRegression.test.js` | UX regression checks for workspace views, navigation, dialog behaviour, the clarification queue, the dashboard attention list, and known limitations. |
 
 ## 3. How Tests Work
 
@@ -87,11 +89,11 @@ Frontend (5 test files, 25 tests, all passing):
 
 ## 4. Verified Numbers
 
-- Backend: 35 test files, 170 tests, 0 failures.
-- Frontend: 5 test files, 25 tests, 0 failures.
-- Frontend production build (Vite): 46 modules transformed; output `dist/index.html`,
-  `dist/assets/index-*.css` (42.31 kB / 7.56 kB gzip) and `dist/assets/index-*.js` (334.59 kB /
-  95.90 kB gzip).
+- Backend: 36 test files, 178 tests, 0 failures.
+- Frontend: 6 test files, 31 tests, 0 failures.
+- Frontend production build (Vite): 47 modules transformed; output `dist/index.html`,
+  `dist/assets/index-*.css` (42.21 kB / 7.56 kB gzip) and `dist/assets/index-*.js` (346.32 kB /
+  98.87 kB gzip).
 
 ## 5. Evaluation Evidence (from earlier artifacts, not part of the test suite)
 
@@ -105,15 +107,18 @@ The earlier evaluation checkpoints (scenario-scoped runs) show:
 
 - Live Supabase database and its RLS policies (migrations are not executed in tests; the repository is
   faked). See the two-account PostgREST verification plan in `SETUP_AND_DEPLOYMENT.md`.
-- Live Supabase Auth (signup/login are tested against an injected auth service, not the hosted provider).
+- Live custom auth provider (signup/login are tested against an injected auth service, not a live
+  database-backed auth implementation).
 - Live Gemini or NVIDIA NIM provider calls.
 - Browser-based end-to-end tests (no Playwright/Cypress in this repository).
 - Manual browser verification is separate from the suite: the primary screens were rendered and
   inspected at 1440×900, 834×1112 and 390×844 against a seeded local backend. That check covered
-  sign-in, sign-up, dashboard, intake, report, interview management, evidence, editable brief, history
-  and the public client interview; no console errors or horizontal overflow were observed at mobile
-  width. The screenshots are in [`submission/screenshots/`](submission/screenshots). This was a manual
-  visual check, not an automated visual-regression suite.
+  sign-in, sign-up, dashboard, intake, report, clarifications, interview management, evidence, editable
+  brief, history and the public client interview; no page errors or horizontal overflow were observed at
+  mobile width, apart from one expected 404 when a brief without an interview session is opened. The 20
+  screenshots are in [`submission/screenshots/`](submission/screenshots). This was a manual visual check,
+  not an automated visual-regression suite.
 
-Known UI limitations (per-dialog focus scopes, unwired ClarificationsPanel, missing vague-term keyword
-detection) are documented in [USER_GUIDE](USER_GUIDE.md) and [ROUND_1_COMPLIANCE](ROUND_1_COMPLIANCE.md).
+Residual UI limits (rule-based vague-term interpretation, append-only clarification answers, no automated
+visual regression) are documented in [USER_GUIDE](USER_GUIDE.md) and
+[ROUND_1_COMPLIANCE](ROUND_1_COMPLIANCE.md).

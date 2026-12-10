@@ -1,7 +1,7 @@
 # Data Model
 
 This document describes the database schema of the delivered BriefReady application. It is derived from the
-SQL migrations in `backend/supabase/migrations/` (001–007) and from the repository code in
+SQL migrations in `backend/supabase/migrations/` (001–008) and from the repository code in
 `backend/src/db/supabase.js`. It does not connect to any database and does not modify anything.
 
 **Verification note:** table/column definitions below are taken from the migration files. JSONB column
@@ -12,13 +12,16 @@ a shape could not be confirmed against a migration or schema, it is marked **inf
 
 ```mermaid
 erDiagram
-    auth_users ||--o{ briefs : "owns"
+    users ||--o{ briefs : "owns"
     briefs ||--o{ interview_sessions : "has"
     interview_sessions }o--|| briefs : "belongs to"
 
-    auth_users {
+    users {
         uuid id PK
-        text email
+        text email UK
+        text password_hash
+        timestamptz created_at
+        timestamptz updated_at
     }
     briefs {
         uuid id PK
@@ -74,7 +77,7 @@ Relationships implemented by the schema and code:
 
 - One brief has zero or more interview sessions (one-to-many; sessions reference `briefs(id)` with
   `ON DELETE CASCADE`).
-- Freelancer ownership is a foreign key: `briefs.owner_user_id → auth.users(id)` (`ON DELETE CASCADE`).
+- Freelancer ownership is a foreign key: `briefs.owner_user_id → users(id)` (`ON DELETE CASCADE`). Accounts live in the `public.users` table (custom auth: argon2id password hashing).
 - Each interview session is reachable only through its interview token (stored hashed).
 - Ownership is enforced twice: application queries filter by the verified `owner_user_id`, and RLS
   policies (`briefs_owner_select/insert/update/delete`, `interview_sessions_owner_*`) restrict the

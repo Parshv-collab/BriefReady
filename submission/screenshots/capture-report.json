@@ -1,9 +1,13 @@
 {
-  "consoleErrors": [],
-  "pageErrors": [],
-  "layout": {
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "failures": [
+    "404 http://localhost:3001/api/briefs/33ac1d52-910c-4e08-b06d-d26eba77591b/interview"
+  ],
+  "overflow": {
     "scrollWidth": 390,
-    "clientWidth": 390,
-    "overflow": false
-  }
+    "clientWidth": 390
+  },
+  "capturedAt": "2026-12-10T14:37:29.446Z"
 }
