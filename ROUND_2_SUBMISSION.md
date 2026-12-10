@@ -60,7 +60,7 @@ Three-stage clarification model implemented as:
 
 ## E. Features Delivered
 
-Delivered and verified by automated tests (backend 161 tests / 34 files, frontend 20 tests / 4
+Delivered and verified by automated tests (backend 170 tests / 35 files, frontend 25 tests / 5
 files; all passing):
 
 - Intake with verbatim original request storage and optional intake context.
@@ -98,8 +98,9 @@ Full requirement-by-requirement status: [Round 1 Compliance](ROUND_1_COMPLIANCE.
   JSON body limit 32kb.
 - Database: PostgreSQL via Supabase; `public.briefs` and `public.interview_sessions` with RLS; service
   role access from the backend only; optimistic concurrency via version columns.
-- Auth: workspace UUID v4 token via `X-Workspace-Token` (hashed with SHA-256 before storage); interview
-  token (256-bit, stored hashed).
+- Auth: individual freelancer accounts via Supabase Auth (`/api/auth/signup|login|logout|refresh`),
+  server-side verification of `Authorization: Bearer` tokens, and `briefs.owner_user_id` ownership with
+  RLS policies for the `authenticated` role; interview token (256-bit, stored hashed) for clients.
 - AI: Google Gemini Interactions API (stateful interactions, handover, shared 90-lesson knowledge
   library) when `GEMINI_API_KEY` is set; NVIDIA NIM (chat completions, JSON mode) as fallback.
 - Key decisions: strict no-fabrication validation, deterministic gap registry with monotonic status
@@ -137,29 +138,35 @@ External services: Supabase (PostgreSQL), Google Gemini API, NVIDIA NIM API.
 
 ## H. Testing and Evidence
 
-- Backend: 34 test files, 161 tests, 0 failures (`cd backend && npm test`).
-- Frontend: 4 test files, 20 tests, 0 failures (`cd frontend && npm test`).
-- Frontend production build: 43 modules transformed; `dist/index.html`, CSS ~61 kB (9.6 kB gzip),
-  JS ~328 kB (94 kB gzip).
+- Backend: 35 test files, 170 tests, 0 failures (`cd backend && npm test`).
+- Frontend: 5 test files, 25 tests, 0 failures (`cd frontend && npm test`).
+- Frontend production build: 46 modules transformed; `dist/index.html`, CSS 42.31 kB (7.56 kB gzip),
+  JS 334.59 kB (95.90 kB gzip).
 - Test approach: in-memory repository and AI function injection; no live Supabase or live AI calls in
   tests.
 - Evaluation evidence (from the earlier Phase 3 evaluation artifacts, not part of the delivered test
   suite): scenario checkpoints `scn_straightforward` and `scn_compliance_healthcare`; Test A baseline
   runs injected `lessonsInjectedCount: 0`, Test B full-library runs injected `lessonsInjectedCount: 90`.
 
-Not verified here: live Supabase database (migrations not executed in tests), live Gemini/NVIDIA NIM
-calls, browser-based end-to-end tests, full page-by-page responsive verification.
+Not verified here: live Supabase database (migrations not executed in tests), hosted Supabase Auth,
+live Gemini/NVIDIA NIM calls, automated browser end-to-end tests. The primary screens were inspected
+manually in Chrome at desktop, tablet and mobile widths against a seeded local backend.
 
 ## I. Known Limitations and Future Improvements
 
 - Vague-term keyword detection for "modern", "simple", "ASAP" is not implemented.
 - The clarification-question answer UI (`frontend/src/components/ClarificationsPanel.jsx`) is not
   rendered in the workspace views.
-- Nested/overlapping dialogs do not share focus trapping.
-- Full page-by-page responsive and interactive verification of every view was not performed.
-- Moving the workspace token from localStorage to an httpOnly cookie requires backend changes.
+- Each dialog traps focus independently; nested/overlapping dialogs do not share one focus scope.
+- Session tokens are stored in localStorage (`briefready_session`); moving to httpOnly cookies requires backend changes.
+- Primary screens were visually verified at three viewports, but there is no automated visual-regression
+  suite and unusual viewport sizes were not audited.
+- Database RLS policies are defined in migration `007` and must be verified against the deployed Supabase
+  project (the automated suite uses an in-memory repository).
 - The original proposal stated "no integrations are required"; the delivered application requires
-  Supabase for persistence and a configured AI provider for AI features.
+  Supabase for persistence and authentication (`SUPABASE_ANON_KEY` for sign-in) and a configured AI
+  provider for AI features. Without those keys the API returns `503 AUTH_NOT_CONFIGURED` /
+  `503 AI_NOT_CONFIGURED`; tests use injected fakes.
 
 ## J. Documentation Index
 
@@ -175,4 +182,5 @@ calls, browser-based end-to-end tests, full page-by-page responsive verification
 
 ## K. Team Contributions
 
-Contribution records are not available in the repository; no team member details were recorded.
+BriefReady was built solo. Team Orbit: Parshv Chandaria (team leader and sole member). Contact:
+chandariaparshv@gmail.com.

@@ -30,7 +30,7 @@ export function getSupabaseAdminClient() {
 }
 
 /**
- * Maps a database row to the public API brief shape (never exposing owner_token_hash).
+ * Maps a database row to the public API brief shape (never exposing the owner user id).
  */
 function mapRowToBrief(row) {
   return {
@@ -84,18 +84,25 @@ function mapRowToInterviewSession(row) {
 }
 
 /**
- * Supabase-backed repository for briefs, scoped strictly by ownerTokenHash.
+ * Supabase-backed repository for briefs, scoped strictly by the authenticated owner user id.
  */
 export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminClient) {
   return {
-    async createBrief(brief, ownerTokenHash) {
+    async createBrief(brief, ownerId) {
+      if (!ownerId) {
+        // Fail closed: a brief must never be written without a verified owner.
+        const err = new Error('Cannot persist a brief without an authenticated owner.');
+        err.code = 'OWNER_REQUIRED';
+        err.statusCode = 500;
+        throw err;
+      }
       const supabase = clientProvider();
       const { data, error } = await supabase
         .from('briefs')
         .insert({
           id: brief.id,
           version: brief.version ?? 1,
-          owner_token_hash: ownerTokenHash,
+          owner_user_id: ownerId,
           client_label: brief.clientLabel,
           original_request: brief.originalRequest,
           intake_context: brief.intakeContext,
@@ -126,12 +133,12 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
       return mapRowToBrief(data);
     },
 
-    async listBriefsByOwner(ownerTokenHash) {
+    async listBriefsByOwner(ownerId) {
       const supabase = clientProvider();
       const { data, error } = await supabase
         .from('briefs')
         .select('id, client_label, editable_brief, created_at, updated_at, outcome_verified_at')
-        .eq('owner_token_hash', ownerTokenHash)
+        .eq('owner_user_id', ownerId)
         .order('created_at', { ascending: false })
         .limit(50);
 
@@ -153,13 +160,13 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
       }));
     },
 
-    async getBriefById(id, ownerTokenHash) {
+    async getBriefById(id, ownerId) {
       const supabase = clientProvider();
       const { data, error } = await supabase
         .from('briefs')
         .select('*')
         .eq('id', id)
-        .eq('owner_token_hash', ownerTokenHash)
+        .eq('owner_user_id', ownerId)
         .maybeSingle();
 
       if (error) {
@@ -173,7 +180,7 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
       return data ? mapRowToBrief(data) : null;
     },
 
-    async updateEditableBrief(id, ownerTokenHash, expectedVersion, updates) {
+    async updateEditableBrief(id, ownerId, expectedVersion, updates) {
       const supabase = clientProvider();
       const payload = {
         version: expectedVersion + 1,
@@ -202,7 +209,7 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
         .from('briefs')
         .update(payload)
         .eq('id', id)
-        .eq('owner_token_hash', ownerTokenHash)
+        .eq('owner_user_id', ownerId)
         .eq('version', expectedVersion)
         .select('*')
         .maybeSingle();
@@ -222,7 +229,7 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
       return { conflict: false, brief: mapRowToBrief(data) };
     },
 
-    async saveClarificationUpdate(id, ownerTokenHash, expectedVersion, updates) {
+    async saveClarificationUpdate(id, ownerId, expectedVersion, updates) {
       const supabase = clientProvider();
       const { data, error } = await supabase
         .from('briefs')
@@ -235,7 +242,7 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
           updated_at: updates.updatedAt,
         })
         .eq('id', id)
-        .eq('owner_token_hash', ownerTokenHash)
+        .eq('owner_user_id', ownerId)
         .eq('version', expectedVersion)
         .select('*')
         .maybeSingle();
@@ -501,12 +508,12 @@ export function createSupabaseBriefRepository(clientProvider = getSupabaseAdminC
         .is('first_opened_at', null);
     },
 
-    async getDashboardRecords(ownerTokenHash) {
+    async getDashboardRecords(ownerId) {
       const supabase = clientProvider();
       const { data: briefRows, error: briefError } = await supabase
         .from('briefs')
         .select('*')
-        .eq('owner_token_hash', ownerTokenHash)
+        .eq('owner_user_id', ownerId)
         .order('created_at', { ascending: false })
         .limit(100);
 

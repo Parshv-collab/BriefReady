@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { createTestAuthService } from './helpers/testAuth.js';
 
 function createRepo() {
   const briefs = new Map();
@@ -74,7 +75,7 @@ const TOKEN = crypto.randomUUID();
 async function patchBrief(base, id, body) {
   const res = await fetch(`${base}/api/briefs/${id}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', 'x-workspace-token': TOKEN },
+    headers: { 'Content-Type': 'application/json', authorization: `Bearer test-${TOKEN}` },
     body: JSON.stringify(body),
   });
   const text = await res.text();
@@ -87,7 +88,7 @@ async function setup() {
   const repo = createRepo();
   const brief = baseBrief();
   await repo.createBrief(brief);
-  const app = createApp({
+  const app = createApp({ authService: createTestAuthService(),
     repository: repo,
     analyzeWithAI: async () => ({}),
     processClarificationsWithAI: async () => ({}),

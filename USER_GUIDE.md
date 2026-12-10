@@ -10,12 +10,29 @@ behaviour is implemented; it is not a specification. The authoritative source is
 - The backend running (default `http://localhost:3001`; see [Setup and Deployment](SETUP_AND_DEPLOYMENT.md)).
 - The frontend dev server running (default `http://localhost:5173`) or the production frontend build served
   by a host with SPA fallback for `/interview/*`.
-- A workspace token: the frontend creates one automatically on first use and stores it in
-  `localStorage` (`briefready_workspace_token`); no manual setup is required.
 
-## 2. Workspace Overview (freelancer)
+## 2. Accounts: Sign Up, Sign In, Sign Out
 
-After starting the frontend, open the app. The app shell offers navigation:
+Each freelancer has an individual account.
+
+1. Open the app. If you are not signed in, the sign-in screen appears (client interview links are the
+   only exception: they open the interview directly and never ask for an account).
+2. Choose **Create an account**, enter your email and a password of at least 8 characters, and submit.
+   If the deployment requires email confirmation, you are told to confirm before signing in.
+3. Sign in with the same email and password. The session is stored in `localStorage`
+   (`briefready_session`) and is validated on every page load; it is refreshed automatically before it
+   expires.
+4. **Sign out** at the bottom of the sidebar. This clears the local session and revokes it on the server.
+5. Your briefs, client labels, interviews, reports, and history belong to your account only. Signing in
+   as a different account shows a different (empty or separate) workspace, and the backend rejects any
+   request for another account's record.
+
+An invalid or expired session returns you to the sign-in screen with a message; no data is shown while
+signed out.
+
+## 3. Workspace Overview (freelancer)
+
+After signing in, the app shell offers navigation:
 
 - **Dashboard** — workspace overview: stat cards (projects, links, conversions, losses), a conversion
   funnel, a pipeline mix (project stage chips: New Project, Awaiting Client, Interview in Progress,
@@ -37,7 +54,7 @@ The workspace has four tabs:
 | **Source Evidence** | The original request preserved verbatim, contextual intake information (explicitly not treated as confirmed scope), and the findings with evidence. |
 | **Editable Brief & Checklist** | Editable brief: title, summary, deliverables checklist (title, requirement status, completion status, provenance source, notes). Deliverable sources are validated (see [API Reference](API_REFERENCE.md) for `sourceType`/`sourceId` rules). Manual edits are tracked and flagged in the editable brief; version conflicts are reported and the user can refresh. Pending interview suggestions can be approved (adding new deliverables, suggested title/summary) or dismissed. |
 
-## 3. Create a New Request
+## 4. Create a New Request
 
 1. Go to **New Request**.
 2. Paste the client's original request (10–8000 characters) and, optionally, fill the intake context
@@ -50,7 +67,7 @@ The backend validates the input, runs the developer analysis, enforces strict ev
 the ambiguity; missing items must state a reason), stores the brief, and the workspace opens on the
 **Final Requirements Report** tab.
 
-## 4. Freelancer Clarification Questions
+## 5. Freelancer Clarification Questions
 
 The analysis produces prioritised clarification questions (high/medium/low) that target unclear
 findings, missing findings, or intake-context fields. The freelancer can submit answers via
@@ -60,7 +77,7 @@ explanations when a fact is unclear) and adaptive follow-up questions; the edita
 deliverables sourced from clarified facts. The dedicated clarification answer UI component exists in
 `frontend/src/components/ClarificationsPanel.jsx` but is not currently rendered in the workspace views.
 
-## 5. Client Interview
+## 6. Client Interview
 
 1. In the workspace, open the **Client Interview & Transcript** tab.
 2. Create a client interview link: the backend generates a session with a first question, an
@@ -76,7 +93,7 @@ no unresolved items) or `needs_freelancer_review` (unresolved items remain, or m
 Only open (pending/in_progress, unexpired) sessions expose the link; regeneration replaces the open
 session.
 
-## 6. Review the Final Report
+## 7. Review the Final Report
 
 After the interview, the **Final Requirements Report** tab shows:
 
@@ -90,26 +107,26 @@ If the interview finished with unresolved items, the session status is
 `needs_freelancer_review`; the freelancer must resolve them (via clarification questions and/or
 interview answers) before the project can be marked `completed`.
 
-## 7. Edit the Brief
+## 8. Edit the Brief
 
 Use the **Editable Brief & Checklist** tab to change the title, summary, and the deliverables
 checklist (completion status per deliverable). Deliverable sources are validated: each deliverable
 must reference a real confirmed fact, a clarified fact, or a persisted AI recommendation.
 
-## 8. Mark the Project Reviewed and Set the Outcome
+## 9. Mark the Project Reviewed and Set the Outcome
 
 - **Mark Reviewed** records `briefReviewedAt`.
 - The project outcome can be set to **Converted to Client** or **Rejected**. Rejections require a
   rejection reason (`budget_disagreement`, `timeline_disagreement`, `chose_another_provider`,
   `requirements_unsuitable`, `stopped_responding`, `other`) and optionally a note.
 
-## 9. History and Dashboard
+## 10. History and Dashboard
 
 - The **History** drawer lists saved briefs (workspace-scoped).
 - The **Dashboard** shows workspace-level metrics: overview counters, conversion funnel, rejection
   breakdown, and the per-project pipeline list with stage chips.
 
-## 10. Common Scenarios
+## 11. Common Scenarios
 
 | Situation | What happens |
 | --- | --- |
@@ -119,11 +136,18 @@ must reference a real confirmed fact, a clarified fact, or a persisted AI recomm
 | Two edits to the same brief | The second edit needs the current `expectedVersion`; otherwise `409 BRIEF_VERSION_CONFLICT`. |
 | Answer version changed | `409 INTERVIEW_VERSION_CONFLICT`; reload and retry. |
 | Rejecting a suggestion key that is not pending | `400 INVALID_SUGGESTION_KEY`. |
-| Workspace endpoints without a token | `401 WORKSPACE_TOKEN_REQUIRED` / `401 INVALID_WORKSPACE_TOKEN`. |
+| Workspace endpoints without a session | `401 AUTH_REQUIRED`; with an invalid/expired one, `401 INVALID_SESSION` and the app returns to sign-in. |
+| Signing in with a wrong password | `401 INVALID_CREDENTIALS`; the message stays on the form. |
+| Signing up with an existing email | `409 EMAIL_TAKEN`. |
 
-## 11. Known UI Limitations
+## 12. Known UI Limitations
 
-- The clarification-question answer UI (`frontend/src/components/ClarificationsPanel.jsx`) is not
-  rendered in the workspace views; the backend supports the endpoint.
-- Nested/overlapping dialogs do not share focus trapping; each dialog traps focus independently.
-- Full page-by-page responsive verification of every view was not performed.
+- The clarification-question answer form (`frontend/src/components/ClarificationsPanel.jsx`) is not
+  rendered in the workspace views; clarifications are reviewed in the report and resolved in the client
+  interview. The backend endpoint exists.
+- Each dialog traps focus independently; two dialogs open at once do not share a single focus scope.
+- The interface was rendered and checked in a browser at 1440×900, 834×1112 and 390×844 (sign-in,
+  sign-up, dashboard, intake, report, interview management, evidence, editable brief, history and the
+  client interview). Very narrow or unusually short viewports were not separately audited.
+- Sign-in requires `SUPABASE_ANON_KEY` on the backend; without it the API returns
+  `503 AUTH_NOT_CONFIGURED` and the sign-in screen reports that authentication is unavailable.

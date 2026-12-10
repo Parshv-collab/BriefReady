@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { createTestAuthService } from './helpers/testAuth.js';
 import { processClarificationAnswers } from '../src/services/nvidiaNim.js';
 
 function createInMemoryRepository() {
@@ -158,7 +159,7 @@ function stubClarificationAiResponse() {
 
 async function startServer(processClarificationsWithAI = async () => stubClarificationAiResponse()) {
   const repository = createInMemoryRepository();
-  const app = createApp({
+  const app = createApp({ authService: createTestAuthService(),
     repository,
     analyzeWithAI: async () => stubInitialAiResponse(),
     processClarificationsWithAI,
@@ -178,7 +179,7 @@ async function createSeedBrief(baseUrl, ownerToken) {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      'x-workspace-token': ownerToken,
+      authorization: `Bearer test-${ownerToken}`,
     },
     body: JSON.stringify({
       originalRequest: sampleRequest,
@@ -199,7 +200,7 @@ test('Valid clarification submission persists answers, clarified facts, provenan
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-workspace-token': owner,
+        authorization: `Bearer test-${owner}`,
       },
       body: JSON.stringify({
         answers: [
@@ -245,7 +246,7 @@ test('Valid clarification submission persists answers, clarified facts, provenan
 
     // Can also answer round-2 follow-up question fq1 when info becomes sufficient (0 follow-ups)
     const fetchPersisted = await fetch(`${srv.baseUrl}/api/briefs/${initial.id}`, {
-      headers: { 'x-workspace-token': owner },
+      headers: { authorization: `Bearer test-${owner}` },
     });
     const persisted = await fetchPersisted.json();
     assert.equal(persisted.clarificationAnswers.length, 2);
@@ -277,7 +278,7 @@ test('Rejects invalid question IDs, duplicate batch submissions, already-answere
     // Invalid question ID
     const badId = await fetch(`${srv.baseUrl}/api/briefs/${initial.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q999', answer: 'Something' }] }),
     });
     assert.equal(badId.status, 400);
@@ -286,7 +287,7 @@ test('Rejects invalid question IDs, duplicate batch submissions, already-answere
     // Duplicate question ID in same request
     const dupBatch = await fetch(`${srv.baseUrl}/api/briefs/${initial.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({
         answers: [
           { questionId: 'q1', answer: 'Email' },
@@ -300,7 +301,7 @@ test('Rejects invalid question IDs, duplicate batch submissions, already-answere
     // Malformed empty answer
     const emptyAnswer = await fetch(`${srv.baseUrl}/api/briefs/${initial.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: '   ' }] }),
     });
     assert.equal(emptyAnswer.status, 400);
@@ -308,14 +309,14 @@ test('Rejects invalid question IDs, duplicate batch submissions, already-answere
     // Submit valid answer for q1, then attempt to answer q1 again
     const first = await fetch(`${srv.baseUrl}/api/briefs/${initial.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Email' }] }),
     });
     assert.equal(first.status, 200);
 
     const alreadyAnswered = await fetch(`${srv.baseUrl}/api/briefs/${initial.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Changed my mind' }] }),
     });
     assert.equal(alreadyAnswered.status, 400);
@@ -334,7 +335,7 @@ test('Rejects cross-workspace clarification submissions with 404', async () => {
     const initial = await createSeedBrief(srv.baseUrl, ownerA);
     const res = await fetch(`${srv.baseUrl}/api/briefs/${initial.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': ownerB },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${ownerB}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Email' }] }),
     });
     assert.equal(res.status, 404);
@@ -370,7 +371,7 @@ test('Rejects duplicate follow-up questions generated by AI', async () => {
     const initial = await createSeedBrief(srv.baseUrl, owner);
     const res = await fetch(`${srv.baseUrl}/api/briefs/${initial.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Email' }] }),
     });
     assert.equal(res.status, 502);
@@ -411,7 +412,7 @@ test('Rejects deliverables derived from unclear clarified facts and unconfirmed 
     const initial = await createSeedBrief(srvUnclearDeliverable.baseUrl, owner);
     const res = await fetch(`${srvUnclearDeliverable.baseUrl}/api/briefs/${initial.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Maybe email or Slack.' }] }),
     });
     assert.equal(res.status, 502);
@@ -438,7 +439,7 @@ test('Rejects deliverables derived from unclear clarified facts and unconfirmed 
     const initial = await createSeedBrief(srvBudgetLeak.baseUrl, owner);
     const res = await fetch(`${srvBudgetLeak.baseUrl}/api/briefs/${initial.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Email' }] }),
     });
     assert.equal(res.status, 502);
@@ -456,7 +457,7 @@ test('Returns 502 on malformed AI JSON and 503 when NVIDIA NIM key is missing', 
     const initial = await createSeedBrief(srv.baseUrl, owner);
     const res = await fetch(`${srv.baseUrl}/api/briefs/${initial.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Email' }] }),
     });
     assert.equal(res.status, 502);

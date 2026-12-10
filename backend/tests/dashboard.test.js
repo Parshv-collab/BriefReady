@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { createTestAuthService } from './helpers/testAuth.js';
 import { computeDashboardMetrics } from '../src/utils/dashboardMetrics.js';
 
 function createDashboardTestRepository() {
@@ -235,7 +236,7 @@ test('computeDashboardMetrics calculates real overview, funnel, and rejection in
 
 test('GET /api/dashboard, PATCH outcomes/rejection validation, and clientSummary privacy', async () => {
   const repository = createDashboardTestRepository();
-  const app = createApp({
+  const app = createApp({ authService: createTestAuthService(),
     repository,
     analyzeWithAI: async () =>
       JSON.stringify({
@@ -298,7 +299,7 @@ test('GET /api/dashboard, PATCH outcomes/rejection validation, and clientSummary
     const brief = await (
       await fetch(`${baseUrl}/api/analyze`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+        headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
         body: JSON.stringify({
           originalRequest: 'We need a web portal for our clinic patients.',
           clientLabel: 'Clinic A',
@@ -309,7 +310,7 @@ test('GET /api/dashboard, PATCH outcomes/rejection validation, and clientSummary
     // Reject without rejectionReason -> 400
     const badReject = await fetch(`${baseUrl}/api/briefs/${brief.id}`, {
       method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ expectedVersion: brief.version, outcomeStatus: 'rejected' }),
     });
     assert.equal(badReject.status, 400);
@@ -318,7 +319,7 @@ test('GET /api/dashboard, PATCH outcomes/rejection validation, and clientSummary
     const iv = await (
       await fetch(`${baseUrl}/api/briefs/${brief.id}/interview`, {
         method: 'POST',
-        headers: { 'x-workspace-token': owner },
+        headers: { authorization: `Bearer test-${owner}` },
       })
     ).json();
     const token = iv.interviewUrl.replace('/interview/', '');
@@ -345,7 +346,7 @@ test('GET /api/dashboard, PATCH outcomes/rejection validation, and clientSummary
     const rejected = await (
       await fetch(`${baseUrl}/api/briefs/${brief.id}`, {
         method: 'PATCH',
-        headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+        headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
         body: JSON.stringify({
           expectedVersion: brief.version,
           briefReviewedAt: new Date().toISOString(),
@@ -360,7 +361,7 @@ test('GET /api/dashboard, PATCH outcomes/rejection validation, and clientSummary
 
     const dash = await (
       await fetch(`${baseUrl}/api/dashboard`, {
-        headers: { 'x-workspace-token': owner },
+        headers: { authorization: `Bearer test-${owner}` },
       })
     ).json();
     assert.equal(dash.overview.totalProjects, 1);

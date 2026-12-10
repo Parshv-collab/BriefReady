@@ -1,0 +1,1361 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>BriefReady — Round 2 Project Report</title>
+    <style>
+      :root {
+        --paper: #f7f5f0;
+        --surface: #ffffff;
+        --ink: #17201f;
+        --muted: #5b6361;
+        --line: #ddd6c8;
+        --brand: #0f4c4c;
+        --brand-soft: #e6efec;
+        --amber: #a85a18;
+        --danger: #9a2f26;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: var(--sans);
+        color: var(--ink);
+        background: var(--surface);
+        font-size: 10pt;
+        line-height: 1.55;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; color: var(--ink); margin: 0; }
+      p { margin: 0 0 8pt; }
+      a { color: var(--brand); text-decoration: none; }
+      ul, ol { margin: 0 0 9pt; padding-left: 15pt; }
+      li { margin-bottom: 3.5pt; }
+      strong { font-weight: 600; }
+      small { font-size: 8pt; color: var(--muted); }
+
+      .eyebrow {
+        font-size: 7.5pt;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 600;
+        margin-bottom: 3pt;
+      }
+      .section {
+        padding-top: 2pt;
+        margin-top: 20pt;
+      }
+      .section + .section { border-top: 0; }
+      .section-head, .card h3, .proposal h3 { break-after: avoid; page-break-after: avoid; }
+      .section-head { break-inside: avoid; page-break-inside: avoid; }
+      .newpage { page-break-before: always; }
+      .section-head {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 7pt;
+        margin-bottom: 12pt;
+      }
+      .section-head h1 { font-size: 21pt; line-height: 1.15; }
+      .section-num { color: var(--amber); font-family: var(--serif); font-size: 11pt; }
+
+      /* Cover */
+      .cover { page-break-after: always; }
+      .cover-band {
+        background: var(--brand);
+        color: #f3f0e7;
+        padding: 22mm 20mm 18mm;
+        margin: 0 0 12mm;
+      }
+      .cover-mark {
+        display: inline-flex;
+        align-items: center;
+        gap: 9pt;
+        font-family: var(--serif);
+        font-size: 13pt;
+        letter-spacing: 0.02em;
+      }
+      .cover-mark .glyph {
+        width: 30pt; height: 30pt;
+        display: inline-flex; align-items: center; justify-content: center;
+        border: 1px solid rgba(243,240,231,0.6);
+        font-size: 11pt;
+        border-radius: 3pt;
+      }
+      .cover-band h1 {
+        color: #f8f6ef;
+        font-size: 43pt;
+        line-height: 1.02;
+        margin: 26mm 0 4mm;
+        letter-spacing: -0.01em;
+      }
+      .cover-band .sub {
+        font-size: 13pt;
+        color: #d8e4dd;
+        max-width: 130mm;
+        line-height: 1.35;
+      }
+      .cover-band .round {
+        margin-top: 16mm;
+        font-size: 8pt;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #b9d0c8;
+      }
+      .team-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7mm 12mm;
+        margin: 0 0 10mm;
+      }
+      .team-grid dt {
+        font-size: 7.5pt;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 600;
+        margin-bottom: 1.5pt;
+      }
+      .team-grid dd { margin: 0; font-size: 11pt; }
+      .cover-note {
+        border-top: 1px solid var(--line);
+        padding-top: 6mm;
+        font-size: 8.5pt;
+        color: var(--muted);
+      }
+
+      /* TOC */
+      .toc { columns: 2; column-gap: 12mm; font-size: 9pt; }
+      .toc div { break-inside: avoid; padding: 2.4pt 0; border-bottom: 1px dotted #e3ddd1; }
+      .toc .n { color: var(--amber); font-family: var(--serif); margin-right: 4pt; }
+
+      /* Cards, callouts, tables */
+      .card {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        padding: 10pt 12pt;
+        margin-bottom: 10pt;
+        page-break-inside: avoid;
+      }
+      .card h3 { font-size: 12pt; margin-bottom: 4pt; }
+      .callout {
+        border-left: 3pt solid var(--brand);
+        background: var(--brand-soft);
+        padding: 9pt 11pt;
+        margin: 9pt 0 11pt;
+        page-break-inside: avoid;
+      }
+      .callout.amber { border-left-color: var(--amber); background: #fbf1e3; }
+      .callout.warn { border-left-color: var(--danger); background: #f9ecea; }
+      .callout p:last-child { margin-bottom: 0; }
+      .callout .label {
+        font-size: 7.5pt;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-weight: 700;
+        margin-bottom: 3pt;
+        color: var(--brand);
+      }
+      .callout.amber .label { color: var(--amber); }
+      .callout.warn .label { color: var(--danger); }
+
+      table { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin: 0 0 11pt; }
+      th {
+        text-align: left;
+        font-size: 7.5pt;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: #efece4;
+        border-bottom: 1px solid var(--line);
+        padding: 5pt 6pt;
+      }
+      td { padding: 5pt 6pt; border-bottom: 1px solid #eee9dd; vertical-align: top; }
+      tr { page-break-inside: avoid; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 8pt; }
+      .ok { color: #256b4a; font-weight: 600; }
+      .pending { color: var(--amber); font-weight: 600; }
+      .gap { color: var(--danger); font-weight: 600; }
+
+      /* Diagrams */
+      .diagram {
+        border: 1px solid var(--line);
+        padding: 10pt;
+        margin: 6pt 0 12pt;
+        page-break-inside: avoid;
+        background: #fbf9f4;
+      }
+      .diagram-row { display: flex; align-items: stretch; gap: 5pt; }
+      .diagram-box {
+        flex: 1;
+        border: 1px solid #cfc7b6;
+        background: var(--surface);
+        padding: 6pt 7pt;
+        font-size: 8.2pt;
+        line-height: 1.35;
+      }
+      .diagram-box .t { font-weight: 600; display: block; margin-bottom: 2pt; font-size: 8.6pt; }
+      .diagram-box.hi { border-color: var(--brand); background: var(--brand-soft); }
+      .arrow { align-self: center; color: var(--muted); font-size: 11pt; padding: 0 1pt; }
+      .flow { display: flex; flex-wrap: wrap; gap: 4pt; align-items: center; }
+      .flow .step {
+        border: 1px solid #cfc7b6; background: var(--surface);
+        padding: 4pt 6pt; font-size: 7.9pt; line-height: 1.3;
+        flex: 1 1 30mm;
+      }
+      .flow .arrow { flex: 0 0 auto; }
+      .diagram-caption { font-size: 7.8pt; color: var(--muted); margin-top: 6pt; }
+
+      /* Screenshots */
+      .fig { margin: 4pt 0 12pt; page-break-inside: avoid; }
+      .fig img {
+        width: 100%;
+        display: block;
+        border: 1px solid var(--line);
+        background: #fff;
+      }
+      .fig figcaption { font-size: 8pt; color: var(--muted); margin-top: 4pt; }
+      .fig.tall img { width: 100%; }
+      .shot-pair { display: flex; gap: 6pt; align-items: flex-start; page-break-inside: avoid; }
+      .shot-pair .fig:first-child { flex: 1 1 64%; margin-bottom: 0; }
+      .shot-pair .fig:last-child { flex: 0 0 24%; margin-bottom: 0; }
+      .shot-pair img { width: 100%; }
+
+      .kpi-row { display: flex; gap: 6pt; margin: 2pt 0 12pt; }
+      .kpi { flex: 1; border: 1px solid var(--line); padding: 8pt 9pt; background: #fbf9f4; }
+      .kpi .v { font-family: var(--serif); font-size: 19pt; line-height: 1; }
+      .kpi .l { font-size: 7.6pt; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-top: 3pt; }
+
+      .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; }
+      .avoid-break { page-break-inside: avoid; }
+      .tight p { margin-bottom: 5pt; }
+      .proposal {
+        border: 1px solid var(--line);
+        border-top: 3pt solid var(--brand);
+        padding: 10pt 12pt;
+        margin-bottom: 10pt;
+        page-break-inside: avoid;
+      }
+      .proposal h3 { font-size: 13pt; margin-bottom: 2pt; }
+      .proposal .tag {
+        display: inline-block; font-size: 7pt; letter-spacing: 0.12em;
+        text-transform: uppercase; font-weight: 700; color: var(--amber);
+        margin-bottom: 4pt;
+      }
+      .proposal dl { margin: 0; }
+      .proposal dt { font-size: 7.6pt; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 5pt; }
+      .proposal dd { margin: 0; font-size: 9.2pt; }
+      .end {
+        margin-top: 14pt; padding-top: 8pt; border-top: 1px solid var(--line);
+        font-size: 8pt; color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ============ COVER ============ -->
+    <section class="cover">
+      <div class="cover-band">
+        <div class="cover-mark"><span class="glyph">BR</span> BriefReady</div>
+        <h1>From a client<br />message to a<br />scope you can sign.</h1>
+        <p class="sub">
+          Round 2 Project Report — the delivered product, its architecture, its verification
+          evidence and the work committed for Round 3.
+        </p>
+        <div class="round">CodeElitePune Hackathon · Round 2 · The Build</div>
+      </div>
+
+      <dl class="team-grid">
+        <div><dt>Hackathon</dt><dd>CodeElitePune Hackathon</dd></div>
+        <div><dt>Team Name</dt><dd>Orbit</dd></div>
+        <div><dt>Participation</dt><dd>Solo</dd></div>
+        <div><dt>Team Leader</dt><dd>Parshv Chandaria</dd></div>
+        <div><dt>Team Leader Email</dt><dd>chandariaparshv@gmail.com</dd></div>
+        <div><dt>Team Member</dt><dd>Parshv Chandaria</dd></div>
+      </dl>
+
+      <p class="cover-note">
+        Report date: 10 December 2026. Prepared from the repository at commit
+        <span class="mono">c4133e2</span> plus the uncommitted Round 2 work described in Section 17.
+        All screenshots are of the running application with seeded demonstration data; no client
+        data, credentials or API keys appear in them.
+      </p>
+    </section>
+
+    <!-- ============ CONTENTS ============ -->
+    <section class="section newpage">
+      <div class="section-head">
+        <div class="eyebrow">Contents</div>
+        <h1>What this report covers</h1>
+      </div>
+      <div class="toc">
+        <div><span class="n">01</span> Cover page and team information</div>
+        <div><span class="n">02</span> Executive summary</div>
+        <div><span class="n">03</span> Problem statement</div>
+        <div><span class="n">04</span> Original Round 1 vision</div>
+        <div><span class="n">05</span> How BriefReady solves the problem</div>
+        <div><span class="n">06</span> Target users</div>
+        <div><span class="n">07</span> Complete product workflow</div>
+        <div><span class="n">08</span> Features completed and working</div>
+        <div><span class="n">09</span> Authentication and multiuser isolation</div>
+        <div><span class="n">10</span> Client interview experience</div>
+        <div><span class="n">11</span> Requirements analysis and report generation</div>
+        <div><span class="n">12</span> Technology stack</div>
+        <div><span class="n">13</span> System architecture</div>
+        <div><span class="n">14</span> Database design and ownership model</div>
+        <div><span class="n">15</span> AI models and API integrations</div>
+        <div><span class="n">16</span> Technical challenges and solutions</div>
+        <div><span class="n">17</span> What changed from Round 1 and why</div>
+        <div><span class="n">18</span> Three major Round 2 improvements, with evidence</div>
+        <div><span class="n">19</span> Testing and verification results</div>
+        <div><span class="n">20</span> Known limitations and unfinished features</div>
+        <div><span class="n">21</span> Privacy and security</div>
+        <div><span class="n">22</span> Installation and setup</div>
+        <div><span class="n">23</span> How judges can access and test the application</div>
+        <div><span class="n">24</span> Three substantial Round 3 improvements</div>
+        <div><span class="n">25</span> Conclusion</div>
+      </div>
+
+      <div class="callout" style="margin-top: 14pt">
+        <div class="label">Round 3 commitments are a draft</div>
+        <p>
+          Section 24 proposes exactly three Round 3 improvements. They are marked
+          <strong>pending team-leader approval</strong> and must not be treated as final promises
+          until Parshv Chandaria confirms them through the submission form.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 02 EXEC ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">02</span> Executive summary</div>
+        <h1>A working product, not a proposal</h1>
+      </div>
+
+      <p>
+        BriefReady is an AI-assisted requirements workspace for freelancers and the clients who hire
+        them. A freelancer pastes the client's original message; BriefReady analyses it, separates
+        what is confirmed from what is unclear or missing, and produces a prioritised set of
+        clarification questions. The freelancer then sends a private interview link. The client
+        answers one plain-language question at a time — no account, no technical vocabulary — and the
+        freelancer receives a structured final report, an editable brief and a deliverables checklist,
+        tracked on a dashboard with conversion outcomes.
+      </p>
+
+      <p>
+        Round 2 turned the Round 1 plan into a deployed-quality application. The delivered build has
+        a complete freelancer workspace, a standalone client interview experience, grounded AI
+        analysis with evidence citations, interview turn evaluation with gap resolution, optimistic
+        concurrency on briefs and sessions, project outcomes, a dashboard with funnel metrics, and
+        account-scoped data ownership backed by Supabase Auth and RLS policies.
+      </p>
+
+      <div class="kpi-row">
+        <div class="kpi"><div class="v">170</div><div class="l">Backend tests · 35 files</div></div>
+        <div class="kpi"><div class="v">25</div><div class="l">Frontend tests · 5 files</div></div>
+        <div class="kpi"><div class="v">7</div><div class="l">SQL migrations</div></div>
+        <div class="kpi"><div class="v">1</div><div class="l">Command to run locally</div></div>
+      </div>
+
+      <p>
+        This round also replaced the original interface. The previous dark, gradient-heavy dashboard
+        did not read as a professional tool a freelancer would show a client. The product now uses one
+        restrained editorial system — warm paper surfaces, deep teal, amber accents, serif headings
+        and system sans body text — applied consistently to the freelancer workspace and the client
+        interview, with verified desktop, tablet and mobile layouts.
+      </p>
+
+      <div class="callout">
+        <div class="label">What judges can verify today</div>
+        <p>
+          Clone the repository, install dependencies, configure Supabase and one AI provider, run
+          <span class="mono">npm run dev</span>, and use the complete workflow end to end. The
+          automated suite runs without any external service because the database and AI providers are
+          injected in tests.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 03 PROBLEM ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">03</span> Problem statement</div>
+        <h1>The gap between a message and a scope</h1>
+      </div>
+
+      <p>
+        Small projects rarely start with a specification. They start with a message: “We need a
+        modern website quickly,” “Can you build us a booking app like the one our competitor has?”
+        The message is honest, but it leaves out the details that determine cost and success — how
+        many pages, what the site must do, who supplies content, what happens when a patient cancels,
+        what “quickly” means.
+      </p>
+
+      <p>
+        The freelancer has three bad options: guess and absorb the risk, send a long unstructured list
+        of questions the client will not answer, or spend unbilled hours on calls. Each choice pushes
+        the same unresolved questions later into the project, where they become change requests,
+        delays and disputes.
+      </p>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>The client's side</h3>
+          <p>
+            Non-technical founders and small-business owners do not know which decisions matter. They
+            answer “it depends” or “you decide”, not because they are careless but because nobody has
+            translated the project into decisions they recognise.
+          </p>
+        </div>
+        <div class="card">
+          <h3>The freelancer's side</h3>
+          <p>
+            A solo developer or designer cannot afford a business analyst. They need a repeatable way
+            to capture confirmed facts, expose missing decisions, and show the client what was agreed
+            — before work starts.
+          </p>
+        </div>
+      </div>
+
+      <p>
+        The problem is therefore not “write a proposal faster”. It is <strong>deciding what is true
+        about the project, and who decides the rest</strong>. A tool that invents answers makes the
+        problem worse; a tool that separates evidence from assumptions makes it tractable.
+      </p>
+    </section>
+
+    <!-- ============ 04 VISION ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">04</span> Original Round 1 vision</div>
+        <h1>What Round 1 promised</h1>
+      </div>
+
+      <p>
+        Round 1 proposed a two-sided AI clarification platform with three stages and a strict
+        evidence discipline:
+      </p>
+
+      <ol>
+        <li>
+          <strong>Freelancer preparation.</strong> Paste the raw request; the AI analyses it, labels
+          each point as confirmed, unclear or missing, and asks the freelancer a short set of
+          questions to capture boundaries and context before the client is involved.
+        </li>
+        <li>
+          <strong>Adaptive client interview.</strong> A private link opens a conversational interview
+          in plain language, one question at a time, adapting follow-ups to answers and explaining
+          technical concepts without jargon.
+        </li>
+        <li>
+          <strong>Structured report and workspace.</strong> A final report separates confirmed
+          requirements, unresolved decisions and contradictions; the freelancer edits the brief,
+          works through a deliverables checklist and records the outcome in a dashboard.
+        </li>
+      </ol>
+
+      <p>
+        The proposal also set non-negotiable rules: never present an assumption as a fact; preserve
+        the original request verbatim; keep interview links private; and isolate each freelancer's
+        workspace. Those rules shaped the implementation more than any individual screen.
+      </p>
+
+      <p>
+        Round 1 was explicit that the MVP did not include an autonomous assistant that negotiates
+        price or deadline, nor automatic intake monitoring. That scope boundary still holds; nothing
+        in this report claims those features exist.
+      </p>
+    </section>
+
+    <!-- ============ 05 SOLUTION ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">05</span> How BriefReady solves the problem</div>
+        <h1>Evidence first, decisions second</h1>
+      </div>
+
+      <p>
+        BriefReady is built around a simple rule: every confirmed requirement must point to a source.
+        Analysis output is validated before it is stored. A confirmed item needs a verbatim quote from
+        the original request; an unclear item needs a quote plus a stated ambiguity; a missing item
+        needs a topic and a reason it is missing. If the AI returns an unsupported claim, the request
+        is rejected rather than silently accepted.
+      </p>
+
+      <div class="diagram">
+        <div class="flow">
+          <div class="step"><strong>1. Paste</strong><br />Original request stored verbatim</div>
+          <span class="arrow">→</span>
+          <div class="step"><strong>2. Analyse</strong><br />Confirmed / unclear / missing, each cited</div>
+          <span class="arrow">→</span>
+          <div class="step"><strong>3. Ask</strong><br />Prioritised clarification questions</div>
+          <span class="arrow">→</span>
+          <div class="step"><strong>4. Interview</strong><br />Client answers, gaps resolve</div>
+          <span class="arrow">→</span>
+          <div class="step"><strong>5. Report</strong><br />Brief, checklist, outcome</div>
+        </div>
+        <div class="diagram-caption">The evidence pipeline. Every stage narrows what is unknown; none of them guesses.</div>
+      </div>
+
+      <p>
+        The second rule is that the client is asked only what the client can answer. Technical
+        questions are translated into business decisions — “should a cancelled appointment trigger a
+        refund?” rather than “what is your refund policy implementation?”. The interview enforces one
+        current question, and an answer is assessed as clear, vague, contradictory or incomplete so
+        the next question can respond to it.
+      </p>
+
+      <p>
+        The third rule is that the freelancer stays in control. The AI may suggest a title, summary or
+        deliverables, but every suggestion waits for approval or dismissal. Nothing is committed to
+        the client automatically, and the final outcome — converted or rejected, with a reason — is a
+        human decision.
+      </p>
+    </section>
+
+    <!-- ============ 06 USERS ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">06</span> Target users</div>
+        <h1>Two people, one shared understanding</h1>
+      </div>
+
+      <table>
+        <thead><tr><th style="width: 22%">User</th><th>Needs</th><th style="width: 30%">Experience in BriefReady</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Solo freelancer</strong><br /><small>Web developer, designer, no-code builder</small></td>
+            <td>Scope work quickly, avoid unbilled discovery, send something credible, know which projects converted.</td>
+            <td>Account, dashboard, intake, report, interview management, editable brief, outcomes.</td>
+          </tr>
+          <tr>
+            <td><strong>Small agency team</strong><br /><small>Two to ten people</small></td>
+            <td>A shared record of what the client confirmed, without a business analyst or a long kickoff document.</td>
+            <td>Per-account workspaces today; shared team workspaces are a Round 3 proposal.</td>
+          </tr>
+          <tr>
+            <td><strong>Client / decision maker</strong><br /><small>Founder, practice owner, shop owner</small></td>
+            <td>Answer plain questions once, understand what is being asked, see that their answers were recorded.</td>
+            <td>Public interview link; no signup, no dashboard, mobile-friendly.</td>
+          </tr>
+          <tr>
+            <td><strong>Consultant / marketer</strong></td>
+            <td>Turn a vague brief into a deliverable list they can price and defend.</td>
+            <td>Same workspace; editable brief and checklist export-ready content.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>
+        The client is deliberately not a user with an account. They receive a link, answer questions,
+        and leave. This is both a usability decision and a security decision: the only credential the
+        client holds is an unguessable interview token, and the freelancer's workspace is never
+        exposed to them.
+      </p>
+    </section>
+
+    <!-- ============ 07 WORKFLOW ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">07</span> Complete product workflow</div>
+        <h1>Intake to outcome</h1>
+      </div>
+
+      <div class="diagram">
+        <div class="diagram-row">
+          <div class="diagram-box hi"><span class="t">Freelancer</span>Sign up / sign in → paste request → analyse → review report → create interview link</div>
+          <span class="arrow">→</span>
+          <div class="diagram-box"><span class="t">Client</span>Open private link → answer one question at a time → finish or flag uncertainty</div>
+          <span class="arrow">→</span>
+          <div class="diagram-box hi"><span class="t">Freelancer</span>Read report → approve suggestions → edit brief → mark reviewed → record outcome</div>
+        </div>
+        <div class="diagram-caption">The workspace records each transition on the brief and its interview session; the dashboard aggregates them.</div>
+      </div>
+
+      <ol>
+        <li><strong>Account.</strong> The freelancer creates an account with email and password. Email confirmation is optional; the signup screen states whether it is required.</li>
+        <li><strong>Intake.</strong> The original request is pasted (10–8,000 characters) with optional context fields such as project type, audience and deadline, plus a client label.</li>
+        <li><strong>Analysis.</strong> The request is analysed into findings and prioritised clarification questions. The workspace opens on the report.</li>
+        <li><strong>Interview link.</strong> Creating a session returns a copyable URL. Reusing an open session keeps it; regenerating revokes the previous link.</li>
+        <li><strong>Client interview.</strong> The client answers one question at a time with a progress indicator. Answers are idempotent and version-checked.</li>
+        <li><strong>Completion.</strong> The session ends as <span class="mono">completed</span>, or <span class="mono">needs_freelancer_review</span> when important gaps remain.</li>
+        <li><strong>Review.</strong> The freelancer reads confirmed items, open questions and AI recommendations, approves or dismisses suggestions, edits title, summary and deliverables, and marks the brief reviewed.</li>
+        <li><strong>Outcome.</strong> Converted or rejected; rejection records a reason and optional note. Dashboard metrics and history update from the same data.</li>
+      </ol>
+    </section>
+
+    <!-- ============ 08 FEATURES ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">08</span> Features completed and working</div>
+        <h1>What is actually in the product</h1>
+      </div>
+
+      <div class="two-col">
+        <div class="card tight">
+          <h3>Intake and analysis</h3>
+          <ul>
+            <li>Verbatim original request storage.</li>
+            <li>Confirmed / unclear / missing findings with mandatory source citations.</li>
+            <li>Prioritised clarification questions (high, medium, low).</li>
+            <li>Optional intake context (project type, audience, deadline, budget signal).</li>
+          </ul>
+        </div>
+        <div class="card tight">
+          <h3>Interview management</h3>
+          <ul>
+            <li>Create, reuse or regenerate a private link.</li>
+            <li>Raw link copyable only in the browser that created it.</li>
+            <li>Session status, turns completed, expiry.</li>
+            <li>Full transcript with per-answer assessment and evidence quotes.</li>
+          </ul>
+        </div>
+        <div class="card tight">
+          <h3>Report and brief</h3>
+          <ul>
+            <li>Final requirements report with confirmed scope and open questions.</li>
+            <li>AI recommendations requiring explicit approval.</li>
+            <li>Editable title, summary and deliverables with provenance validation.</li>
+            <li>Versioned writes with conflict detection.</li>
+          </ul>
+        </div>
+        <div class="card tight">
+          <h3>Workspace and outcomes</h3>
+          <ul>
+            <li>Dashboard: totals, funnel, stage mix, rejection reasons, conversion rate.</li>
+            <li>Outcome tracking with required rejection reason.</li>
+            <li>History drawer with saved briefs per account.</li>
+            <li>Account identity and sign-out in the workspace chrome.</li>
+          </ul>
+        </div>
+      </div>
+
+      <p>
+        Every item above has a corresponding route, schema and test. Section 19 lists the verification
+        evidence; Section 20 lists what is deliberately absent.
+      </p>
+
+      <div class="fig" style="width: 78%">
+        <img src="screenshots/03-dashboard-desktop.png" alt="BriefReady dashboard with pipeline metrics" />
+        <figcaption>The dashboard at 1440×900: pipeline counters, conversion funnel, stage mix and recorded loss reasons.</figcaption>
+      </div>
+    </section>
+
+    <!-- ============ 09 AUTH ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">09</span> Authentication and multiuser isolation</div>
+        <h1>One account, one workspace</h1>
+      </div>
+
+      <p>
+        Each freelancer signs up and signs in through Supabase Auth. The browser never talks to
+        Supabase directly: it sends credentials to <span class="mono">/api/auth/*</span>, the backend
+        calls Supabase Auth with the anon key, and returns the session. Every protected route then
+        verifies the bearer token with Supabase before reading or writing anything.
+      </p>
+
+      <div class="diagram">
+        <div class="diagram-row">
+          <div class="diagram-box"><span class="t">Browser</span>Email + password → <span class="mono">/api/auth/login</span><br />Stores session (<span class="mono">briefready_session</span>)</div>
+          <span class="arrow">→</span>
+          <div class="diagram-box hi"><span class="t">Express API</span>Verifies token → resolves user id<br />Owns the service-role key</div>
+          <span class="arrow">→</span>
+          <div class="diagram-box"><span class="t">Supabase</span>Auth user + Postgres<br />RLS mirrors ownership</div>
+        </div>
+        <div class="diagram-caption">Ownership is derived only from the verified token — never from a client-supplied owner id.</div>
+      </div>
+
+      <p>
+        Every brief row carries <span class="mono">owner_user_id</span>. List, read, update, delete,
+        interview creation and outcome routes all filter by that owner. A second account requesting
+        another account's brief receives the same “not found” response as a genuinely missing brief,
+        so the API does not confirm that an id exists. Interview tokens are independent: a client link
+        opens one session and exposes no workspace data.
+      </p>
+
+      <table>
+        <thead><tr><th>Control</th><th>Implementation</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Session verification</td><td>Bearer token checked against Supabase on every protected route</td><td><span class="mono">backend/tests/authOwnership.test.js</span></td></tr>
+          <tr><td>Ownership enforcement</td><td><span class="mono">owner_user_id</span> filter in the repository layer</td><td>Ownership cases across <span class="mono">api.test.js</span>, <span class="mono">interview.test.js</span></td></tr>
+          <tr><td>Cross-account access</td><td>Second account receives 404 for foreign brief ids</td><td><span class="mono">authOwnership.test.js</span></td></tr>
+          <tr><td>Client token isolation</td><td>256-bit token, SHA-256 hash at rest, one session per token</td><td><span class="mono">interview.test.js</span></td></tr>
+          <tr><td>Service-role key</td><td>Read only by backend env; absent from frontend bundle</td><td>Build output inspection</td></tr>
+          <tr><td>RLS policies</td><td>Migration <span class="mono">007</span> mirrors ownership for PostgREST</td><td class="pending">Not yet exercised against hosted Supabase</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout amber">
+        <div class="label">Configuration requirement</div>
+        <p>
+          Local sign-in needs <span class="mono">SUPABASE_ANON_KEY</span> on the backend. In the
+          reviewed environment that key was not present, so the API correctly returned
+          <span class="mono">503 AUTH_NOT_CONFIGURED</span>. Screenshots in this report were captured
+          against the real application with an injected in-memory auth/repository layer, which is the
+          same injection strategy the test suite uses. No credential was invented or bypassed.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 10 CLIENT ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">10</span> Client interview experience</div>
+        <h1>A page a non-technical client can finish</h1>
+      </div>
+
+      <p>
+        The client page is a separate SPA route at <span class="mono">/interview/:token</span>. It has
+        no navigation to the freelancer workspace, no account prompt and no marketing chrome. The
+        header shows the project title and a step count; the card shows one question, a plain-language
+        explanation and a single answer field.
+      </p>
+
+      <p>
+        Answer handling is defensive. Each submission carries the expected session version, so a stale
+        tab cannot overwrite a newer answer; an idempotency key prevents duplicate turns when a client
+        double-submits or retries on a flaky connection. The server evaluates the answer, records the
+        assessment, extracts cited facts, updates gap resolution and only then returns the next
+        question or the completion state.
+      </p>
+
+      <p>
+        If important questions remain unanswered, the session does not pretend to be complete: it
+        moves to <span class="mono">needs_freelancer_review</span> and the workspace surfaces the open
+        decisions. This is the product's central honesty guarantee applied at the end of the interview
+        rather than only at the start.
+      </p>
+
+      <div class="fig" style="width: 78%">
+        <img src="screenshots/12-client-interview-desktop.png" alt="Client interview page at desktop width" />
+        <figcaption>Client interview at 1180×900: one question, explanation and progress in a single card.</figcaption>
+      </div>
+
+    </section>
+
+    <!-- ============ 11 ANALYSIS ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">11</span> Requirements analysis and final report</div>
+        <h1>Every claim has a citation</h1>
+      </div>
+
+      <p>
+        Analysis is a validated transformation, not a chat response. The AI returns a structured
+        envelope (version 2) with findings, clarification questions and optional recommendations. A
+        validator rejects the envelope if a confirmed item lacks a verbatim quote or a clause index, if
+        an unclear item lacks a stated ambiguity, if a missing item lacks a topic and reason, or if an
+        identifier or array is malformed. Prototype-polluting keys are refused.
+      </p>
+
+      <table>
+        <thead><tr><th>Output</th><th>Required evidence</th><th>Where it appears</th></tr></thead>
+        <tbody>
+          <tr><td>Confirmed requirement</td><td>Verbatim <span class="mono">sourceQuote</span> or <span class="mono">sourceClauseIndex</span></td><td>Report, evidence tab, brief</td></tr>
+          <tr><td>Unclear item</td><td>Quote plus stated <span class="mono">ambiguity</span></td><td>Report, clarification questions</td></tr>
+          <tr><td>Missing item</td><td><span class="mono">topic</span> plus <span class="mono">reason</span></td><td>Open questions, interview targets</td></tr>
+          <tr><td>Deliverable suggestion</td><td>Provenance to confirmed source, clarified fact or approved recommendation</td><td>Editable brief and checklist</td></tr>
+        </tbody>
+      </table>
+
+      <p>
+        The final report combines the original analysis with what the interview established. It shows
+        confirmed requirements, unresolved decisions, contradictions raised during the interview, and
+        AI recommendations that remain pending until the freelancer acts on them. The editable brief is
+        versioned; a save must state the version it was based on, and a stale write returns a conflict
+        rather than overwriting a colleague's or another tab's change.
+      </p>
+
+      <div class="fig">
+        <img src="screenshots/05-report-desktop.png" alt="Final requirements report" />
+        <figcaption>The Final Requirements Report: review state, outcome, confirmed scope and pending AI suggestions.</figcaption>
+      </div>
+    </section>
+
+    <!-- ============ 12 STACK ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">12</span> Technology stack</div>
+        <h1>Small, boring, verifiable</h1>
+      </div>
+
+      <table>
+        <thead><tr><th style="width: 20%">Layer</th><th>Technology</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Frontend</td><td>React 19, Vite 6, Tailwind CSS 4</td><td>Fast iteration, component model, a token-driven design system without a component-library aesthetic.</td></tr>
+          <tr><td>Backend</td><td>Node.js, Express 4, Zod 3</td><td>Thin REST layer with schema validation at every boundary and centralised error handling.</td></tr>
+          <tr><td>Database</td><td>PostgreSQL via Supabase</td><td>Relational ownership model, JSONB for versioned documents, managed auth in the same platform.</td></tr>
+          <tr><td>Auth</td><td>Supabase Auth (email + password)</td><td>No custom password storage; token verification is delegated to the provider.</td></tr>
+          <tr><td>AI</td><td>Google Gemini Interactions API, NVIDIA NIM fallback</td><td>Stateful multi-turn client interviews on Gemini; a second provider keeps the product usable if one is unavailable.</td></tr>
+          <tr><td>Testing</td><td>Node test runner (backend and frontend)</td><td>No extra framework; dependency injection replaces Supabase and AI in tests.</td></tr>
+        </tbody>
+      </table>
+
+      <p>
+        The stack is deliberately conventional. There is no state-management library, no ORM and no
+        background job system, because the product does not need them yet. Each dependency in the
+        backend exists for a specific boundary: <span class="mono">zod</span> for input,
+        <span class="mono">cors</span> and <span class="mono">express-rate-limit</span> for the public
+        edge, <span class="mono">@supabase/supabase-js</span> for persistence, and
+        <span class="mono">@google/genai</span> for the primary AI provider.
+      </p>
+    </section>
+
+    <!-- ============ 13 ARCH ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">13</span> System architecture</div>
+        <h1>One API, two audiences</h1>
+      </div>
+
+      <div class="diagram">
+        <div class="diagram-row">
+          <div class="diagram-box hi"><span class="t">Freelancer SPA</span>Dashboard · Intake · Report · Brief · Evidence</div>
+          <span class="arrow">→</span>
+          <div class="diagram-box"><span class="t">Express API</span>Auth · Briefs · Interview · Dashboard<br />Zod → services → repository</div>
+          <span class="arrow">→</span>
+          <div class="diagram-box"><span class="t">PostgreSQL</span>briefs · interview_sessions<br />training/knowledge tables</div>
+        </div>
+        <div class="diagram-row" style="margin-top: 5pt">
+          <div class="diagram-box hi"><span class="t">Client SPA route</span><span class="mono">/interview/:token</span> · one session</div>
+          <span class="arrow">→</span>
+          <div class="diagram-box"><span class="t">Interview service</span>Token hash lookup · turn evaluation · gap resolution</div>
+          <span class="arrow">→</span>
+          <div class="diagram-box"><span class="t">AI providers</span>Gemini (primary) · NVIDIA NIM (fallback)</div>
+        </div>
+        <div class="diagram-caption">Both audiences use the same API; the client route never carries a freelancer session.</div>
+      </div>
+
+      <p>
+        The backend is organised as routes → schemas → services → repository. Routes handle HTTP,
+        authentication and status codes. Zod schemas enforce request shape. Services hold domain rules
+        — analysis validation, interview turn evaluation, gap resolution, completion policy, report
+        assembly. The repository is the only module that knows whether data comes from Supabase or an
+        in-memory store, which is what makes the 170-test suite possible without a live database.
+      </p>
+
+      <p>
+        The frontend is a single-page application with an auth gate and two shells: the freelancer
+        workspace and the public client interview. The workspace keeps one active brief and four tabs
+        (report, interview, evidence, editable brief). State lives in <span class="mono">App.jsx</span>
+        and a small auth store; there is no global cache, so every mutation explicitly refetches the
+        brief it changed. That is a deliberate simplicity trade-off at this scale.
+      </p>
+
+      <div class="fig">
+        <img src="screenshots/07-interview-management-desktop.png" alt="Interview management screen" />
+        <figcaption>Interview management: session state, completed-interview notice, transcripts and open decisions.</figcaption>
+      </div>
+    </section>
+
+    <!-- ============ 14 DATA ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">14</span> Database design and ownership model</div>
+        <h1>Two tables carry the product</h1>
+      </div>
+
+      <p>
+        The core schema is intentionally narrow. A <span class="mono">brief</span> stores the original
+        request, the analysed findings, clarification state, editable brief, version and outcome. An
+        <span class="mono">interview_session</span> stores the token hash, current question, turns,
+        report and completion state, linked to its brief.
+      </p>
+
+      <table>
+        <thead><tr><th style="width: 26%">Table</th><th>Key fields</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="mono">briefs</span></td>
+            <td><span class="mono">id, owner_user_id, original_request, findings, clarifying_questions, editable_brief, status, outcome, version</span></td>
+            <td>Ownership FK to <span class="mono">auth.users</span>; JSONB documents validated by Zod on write.</td>
+          </tr>
+          <tr>
+            <td><span class="mono">interview_sessions</span></td>
+            <td><span class="mono">id, brief_id, token_hash, status, current_question, turns, report, version, expires_at</span></td>
+            <td>Token stored only as SHA-256; one active session per brief; regeneration replaces it.</td>
+          </tr>
+          <tr>
+            <td><span class="mono">training_*</span>, <span class="mono">knowledge_*</span></td>
+            <td>Projects, evaluations, lessons, sources</td>
+            <td>Backend-only; supports the reasoning library. Never exposed to either client or freelancer UI.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>
+        Ownership is enforced twice. The application layer filters every query by the verified user id.
+        Migration <span class="mono">007</span> adds <span class="mono">owner_user_id</span> and RLS
+        policies so the same rule holds if PostgREST is ever reached directly. Legacy rows without an
+        owner are unreachable through the API; they are not silently reassigned.
+      </p>
+
+      <p>
+        Version columns give optimistic concurrency: brief edits and interview answers must present
+        the version they were based on. This prevents a report edit from overwriting an interview
+        result that landed in another tab. Interview answers also accept an idempotency key so retries
+        do not create duplicate turns.
+      </p>
+
+      <p class="end">
+        Schema detail: <span class="mono">DATA_MODEL.md</span> · endpoint detail:
+        <span class="mono">API_REFERENCE.md</span> · deployment notes:
+        <span class="mono">SETUP_AND_DEPLOYMENT.md</span>.
+      </p>
+    </section>
+
+    <!-- ============ 15 AI ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">15</span> AI models and API integrations</div>
+        <h1>Two providers, one validated contract</h1>
+      </div>
+
+      <p>
+        Gemini is the primary provider, used through the Interactions API for stateful analysis,
+        interview start questions, client-link handover and client turns. The default model is
+        <span class="mono">gemini-3.5-flash-lite</span>, configurable with
+        <span class="mono">GEMINI_MODEL</span>. A shared reasoning library of 90 lessons is injected as
+        guidance; the captured evaluation checkpoints record baseline runs with zero lessons injected
+        and full-library runs with 90.
+      </p>
+
+      <p>
+        NVIDIA NIM is the fallback for analysis, clarification processing, the start question and turn
+        evaluation, using chat completions in JSON mode. It defaults to
+        <span class="mono">nvidia/nemotron-3.5-bolt-e4b</span>, configurable with
+        <span class="mono">NVIDIA_NIM_MODEL</span> and a timeout. If neither provider is configured,
+        AI endpoints fail explicitly with <span class="mono">503 AI_NOT_CONFIGURED</span> rather than
+        returning fabricated content.
+      </p>
+
+      <div class="callout">
+        <div class="label">Why the AI cannot quietly invent requirements</div>
+        <p>
+          Provider output enters the system as an untrusted envelope. The validator requires citations,
+          bounded arrays and known keys; the repository refuses unknown top-level fields; and the UI
+          labels every AI suggestion as pending until a human approves it. Provider failures are
+          surfaced as errors, never replaced with canned “helpful” analysis.
+        </p>
+      </div>
+
+      <p>
+        The training pipeline in <span class="mono">backend/src/training/</span> is a development tool,
+        not a runtime feature: it distils lessons, evaluates them against scenario checkpoints and
+        stores results in backend-only tables. It is not part of the judge-facing workflow and makes no
+        claims about model fine-tuning — lessons are injected as prompt guidance.
+      </p>
+    </section>
+
+    <!-- ============ 16 CHALLENGES ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">16</span> Technical challenges and solutions</div>
+        <h1>The parts that were hard</h1>
+      </div>
+
+      <div class="card">
+        <h3>Keeping AI output grounded</h3>
+        <p>
+          Free-text generation is easy; verifiable generation is not. The solution was to make the
+          model fill a strict envelope whose fields require evidence, then validate before persisting.
+          A malformed or unsupported response becomes a failed request, not a plausible-looking brief.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Completing an interview without lying about completeness</h3>
+        <p>
+          The interviewer must stop when it has enough, but “enough” cannot mean “the model felt
+          done”. The completion guard checks unresolved gaps and open decisions; if any material gap
+          remains, the session routes to <span class="mono">needs_freelancer_review</span>. A duplicate
+          question also forces completion rather than looping the client.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Consistency across tabs and devices</h3>
+        <p>
+          A freelancer may edit a brief while a client finishes an interview. Version checks on both
+          entities turn a silent overwrite into a visible conflict. The UI keeps the local edit and
+          asks the user to reload rather than guessing a merge.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Authentication without a custom identity system</h3>
+        <p>
+          Supabase Auth was added late in the build. The migration kept the legacy token column for
+          auditability but made it nullable and stopped using it for access. All ownership now derives
+          from <span class="mono">owner_user_id</span>; tests cover a second account trying to read,
+          edit and share another account's brief.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Making the interface credible</h3>
+        <p>
+          The first interface mixed unrelated colours, gradients and glow effects. Replacing it meant
+          building a real token system first, then restyling every component against it, and finally
+          inspecting the rendered result at three viewports. The redesign is described in Section 18.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 17 CHANGE ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">17</span> What changed from Round 1 and why</div>
+        <h1>From plan to product</h1>
+      </div>
+
+      <table>
+        <thead><tr><th style="width: 24%">Area</th><th>Round 1</th><th>Round 2 delivered</th></tr></thead>
+        <tbody>
+          <tr><td>Accounts</td><td>Workspace token in the browser</td><td>Supabase Auth accounts; per-owner data; RLS migration; sign-out and session notice.</td></tr>
+          <tr><td>Interface</td><td>Dark dashboard with mixed colours and decorative gradients</td><td>One editorial design system; light paper surfaces; serif headings; responsive workspace and client page.</td></tr>
+          <tr><td>Startup</td><td>Two terminals, manual ports</td><td>Root <span class="mono">npm run dev</span>: dependency check, env report, port preflight, prefixed logs, clean shutdown.</td></tr>
+          <tr><td>Interview integrity</td><td>Turn evaluation with gaps</td><td>Completion guard, duplicate-question completion, per-gap resolution (resolved/declined/deferred/unresolved), idempotent answers.</td></tr>
+          <tr><td>Report</td><td>Confirmed vs unresolved</td><td>Outcome tracking, rejection reasons, dashboard funnel, editable versioned brief, suggestion approval.</td></tr>
+          <tr><td>Verification</td><td>Source-level only</td><td>170 backend tests, 25 frontend tests, production build, real browser inspection at three viewports.</td></tr>
+        </tbody>
+      </table>
+
+      <p>
+        The largest change was not a feature. It was a change in standard: Round 1 demonstrated
+        intent, Round 2 requires the product to survive a sceptical judge opening it. That is why the
+        interface was rebuilt, why the auth work was finished rather than patched into the old token
+        model, and why documentation now distinguishes verified behaviour from configuration
+        requirements instead of repeating agent limitations as product limitations.
+      </p>
+    </section>
+
+    <!-- ============ 18 IMPROVEMENTS ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">18</span> Three major Round 2 improvements</div>
+        <h1>What this round actually delivered</h1>
+      </div>
+
+      <div class="card">
+        <h3>1. Account-based multi-tenant isolation</h3>
+        <p>
+          Round 1 identified workspaces by a browser-held token. That could not support real users,
+          multiple devices or any credible privacy claim. Round 2 introduced Supabase Auth signup and
+          sign-in, bearer-token verification on every protected route, <span class="mono">owner_user_id</span>
+          on briefs, per-owner queries, migration <span class="mono">007</span> with RLS policies, and
+          explicit cross-account tests. A second account receives the same not-found response as a
+          missing id, so ownership cannot be probed.
+        </p>
+        <p><strong>Evidence:</strong> <span class="mono">authOwnership.test.js</span>, ownership cases across the API and interview suites, the auth gate and account panel in the running UI.</p>
+      </div>
+
+      <div class="card">
+        <h3>2. A complete, verified client interview lifecycle</h3>
+        <p>
+          The client experience is now a first-class product: private link creation with reuse and
+          regeneration semantics, a mobile-friendly one-question flow, answer assessment, evidence
+          extraction, gap resolution, duplicate-question protection, idempotent submissions, and a
+          completion policy that refuses to call an interview complete while material decisions remain
+          open. The freelancer sees status, expiry, transcript and pending decisions in one place.
+        </p>
+        <p><strong>Evidence:</strong> interview, completion-guard, grounding and regeneration tests; browser screenshots at desktop and mobile widths.</p>
+      </div>
+
+      <div class="card">
+        <h3>3. A professional interface and one-command development environment</h3>
+        <p>
+          The product now has a coherent identity: warm paper, deep teal, amber accent, serif
+          hierarchy, flat surfaces and functional borders — no glow, glass or random gradients. The
+          client page and the freelancer workspace share the system. Alongside it, the repository now
+          starts with <span class="mono">npm run dev</span> from the root: both services, environment
+          validation, port checks, readable logs and one clean shutdown.
+        </p>
+        <p><strong>Evidence:</strong> 18 screenshots across three viewports, zero console errors in the capture run, production build, verified SIGTERM shutdown of both processes.</p>
+      </div>
+    </section>
+
+    <!-- ============ 19 TESTING ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">19</span> Testing and verification results</div>
+        <h1>What was run, and what it proved</h1>
+      </div>
+
+      <table>
+        <thead><tr><th style="width: 34%">Check</th><th style="width: 22%">Result</th><th>Scope</th></tr></thead>
+        <tbody>
+          <tr><td>Backend test suite</td><td class="ok">170 passing / 35 files</td><td>API, auth ownership, analysis validation, interview turns, completion guard, gaps, outcomes, report quality, reliability.</td></tr>
+          <tr><td>Frontend test suite</td><td class="ok">25 passing / 5 files</td><td>Auth gate, interview client, integration flows, formatting and error states.</td></tr>
+          <tr><td>Production build</td><td class="ok">46 modules</td><td>Vite build succeeds; CSS 42.3 kB (7.6 kB gzip), JS 334.5 kB (95.9 kB gzip).</td></tr>
+          <tr><td>Root startup</td><td class="ok">Verified</td><td>Both services start from <span class="mono">npm run dev</span>; health 200; frontend 200; SIGTERM stops both.</td></tr>
+          <tr><td>Browser verification</td><td class="ok">18 screenshots</td><td>Chrome at 1440×900, 834×1112, 390×844; no page errors; no horizontal overflow at 390 px.</td></tr>
+          <tr><td>Live Supabase RLS</td><td class="pending">Not run</td><td>Policies are defined but were not exercised against the hosted project.</td></tr>
+          <tr><td>Hosted Supabase Auth</td><td class="pending">Not run</td><td>Signup/login paths are tested with an injected auth service; no hosted credentials were available.</td></tr>
+          <tr><td>Live AI providers</td><td class="pending">Not run</td><td>Provider calls are injected in tests; no live key was used for verification.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        <div class="label">How to read the evidence</div>
+        <p>
+          A passing mocked test proves the application's own logic, not that a third-party service is
+          configured correctly. This report therefore separates “verified by the suite” from
+          “requires hosted verification”. Nothing in the green rows depends on an unstated live
+          service.
+        </p>
+      </div>
+
+
+      <div class="fig" style="max-width: 27%">
+        <img src="screenshots/17-client-interview-mobile.png" alt="Client interview page at mobile width" />
+        <figcaption>The client interview at 390×844: one column, one question, no account.</figcaption>
+      </div>
+    </section>
+
+    <!-- ============ 20 LIMITS ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">20</span> Known limitations and unfinished features</div>
+        <h1>What is not there</h1>
+      </div>
+
+      <table>
+        <thead><tr><th style="width: 30%">Limitation</th><th>Status</th><th>Detail</th></tr></thead>
+        <tbody>
+          <tr><td>Vague-term keyword rules</td><td class="gap">Not implemented</td><td>Words like “modern”, “simple” or “ASAP” are not detected by an explicit keyword rule. Vague intake context such as an unusable target audience is detected.</td></tr>
+          <tr><td>Clarification answer form</td><td class="gap">Not rendered</td><td>The component and API exist, but the panel is not mounted; questions are reviewed in the report and resolved in the interview.</td></tr>
+          <tr><td>Nested dialog focus scope</td><td class="pending">Partial</td><td>Each dialog traps and restores focus; overlapping dialogs do not share one scope.</td></tr>
+          <tr><td>Session storage</td><td class="pending">localStorage</td><td>Tokens live in <span class="mono">briefready_session</span>; httpOnly cookies need backend session support.</td></tr>
+          <tr><td>Hosted RLS / auth verification</td><td class="pending">Not verified</td><td>Requires the real Supabase project and its anon key; not performed here.</td></tr>
+          <tr><td>Deployment configuration</td><td class="gap">Not committed</td><td>No hosting, TLS, CDN or SPA-rewrite configuration in the repository.</td></tr>
+          <tr><td>Client link portability</td><td class="pending">By design</td><td>The raw link is copyable only in the creating browser; another device must regenerate. A completed interview cannot be reopened.</td></tr>
+          <tr><td>Team collaboration</td><td class="gap">Not implemented</td><td>One account per workspace; no roles, invitations or comments. Proposed for Round 3.</td></tr>
+        </tbody>
+      </table>
+
+      <p>
+        Two honest notes. First, the “rendering unverified” limitation from earlier rounds has been
+        removed: the application was launched and its main screens inspected in a real browser. Second,
+        automated visual regression is still absent; the browser check was manual and covers the main
+        screens at three widths, not every viewport or every interactive state.
+      </p>
+    </section>
+
+    <!-- ============ 21 SECURITY ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">21</span> Privacy and security</div>
+        <h1>What is protected, and how</h1>
+      </div>
+
+      <ul>
+        <li><strong>Accounts.</strong> Passwords are handled by Supabase Auth; the application never stores one. The service-role key exists only in backend environment variables and never reaches the browser bundle.</li>
+        <li><strong>Ownership.</strong> Every brief operation filters by the verified user id. Cross-account access returns 404, not 403, so existence is not disclosed.</li>
+        <li><strong>Client links.</strong> 256-bit URL-safe tokens, stored as SHA-256 hashes. A leaked database row does not reveal a usable link. Regeneration revokes the previous session.</li>
+        <li><strong>RLS.</strong> Migration <span class="mono">007</span> enables row-level policies that mirror application ownership for direct PostgREST access.</li>
+        <li><strong>Input.</strong> Zod schemas bound every body, path and query; AI envelopes reject unknown keys and prototype-pollution attempts.</li>
+        <li><strong>Edge.</strong> CORS restricted to the configured client origin; rate limiting on public and AI routes.</li>
+        <li><strong>Evidence.</strong> Screenshots use seeded demonstration data only, with no keys, tokens or real client information visible.</li>
+      </ul>
+
+      <div class="callout warn">
+        <div class="label">Not claimed</div>
+        <p>
+          This build does not claim SOC 2, GDPR certification, penetration testing or verified hosted
+          RLS. Data is stored in the operator's own Supabase project; retention and deletion policy are
+          the operator's responsibility.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 22 SETUP ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">22</span> Installation and setup</div>
+        <h1>Three commands to a running app</h1>
+      </div>
+
+      <p><strong>1. Install dependencies</strong></p>
+      <pre class="mono" style="background:#f2efe7;border:1px solid var(--line);padding:8pt 10pt;margin:0 0 10pt">cd backend &amp;&amp; npm install
+cd ../frontend &amp;&amp; npm install</pre>
+
+      <p><strong>2. Configure the environment</strong> — copy <span class="mono">.env.example</span> to <span class="mono">backend/.env</span> and set:</p>
+      <table>
+        <thead><tr><th style="width: 34%">Variable</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mono">SUPABASE_URL</span></td><td>Supabase project URL</td></tr>
+          <tr><td><span class="mono">SUPABASE_SERVICE_ROLE_KEY</span></td><td>Backend-only database access</td></tr>
+          <tr><td><span class="mono">SUPABASE_ANON_KEY</span></td><td>Supabase Auth calls from the backend; required for sign-in</td></tr>
+          <tr><td><span class="mono">GEMINI_API_KEY</span></td><td>Primary AI provider (preferred)</td></tr>
+          <tr><td><span class="mono">NVIDIA_NIM_API_KEY</span></td><td>Fallback AI provider</td></tr>
+          <tr><td><span class="mono">CLIENT_ORIGIN</span>, <span class="mono">PORT</span></td><td>CORS origin and API port (defaults: 5173, 3001)</td></tr>
+        </tbody>
+      </table>
+      <p>
+        Apply migrations <span class="mono">001</span>–<span class="mono">007</span> to the Supabase
+        project, then enable the Email provider in Supabase Authentication.
+      </p>
+
+      <p><strong>3. Start everything</strong></p>
+      <pre class="mono" style="background:#f2efe7;border:1px solid var(--line);padding:8pt 10pt;margin:0 0 10pt">npm run dev</pre>
+      <p>
+        The API runs on <span class="mono">http://localhost:3001</span> and the frontend on
+        <span class="mono">http://localhost:5173</span>. The startup script validates dependencies,
+        reports missing configuration, refuses occupied ports and stops both services with Ctrl+C.
+      </p>
+
+      <p><strong>Tests and production build</strong></p>
+      <pre class="mono" style="background:#f2efe7;border:1px solid var(--line);padding:8pt 10pt;margin:0 0 10pt">npm test          # backend then frontend
+npm run build     # production frontend</pre>
+    </section>
+
+    <!-- ============ 23 ACCESS ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">23</span> How judges can access and test</div>
+        <h1>A ten-minute verification path</h1>
+      </div>
+
+      <ol>
+        <li><strong>Set up.</strong> Follow Section 22. You need a Supabase project with migrations applied and either a Gemini or NVIDIA NIM key. If <span class="mono">SUPABASE_ANON_KEY</span> is missing, the app will correctly refuse sign-in with <span class="mono">503 AUTH_NOT_CONFIGURED</span>.</li>
+        <li><strong>Create an account.</strong> Sign up with any email and password. If email confirmation is enabled in Supabase, confirm before signing in; the screen explains this.</li>
+        <li><strong>Create a brief.</strong> Click <em>New request</em>, paste a real client message (or one of the starter examples) and press <em>Analyze Request</em>. Inspect the report: every confirmed item should show a source quote.</li>
+        <li><strong>Run the client interview.</strong> Open <em>Client Interview &amp; Transcript</em>, create a link, open it in a private window and answer a few questions. Return to the workspace and refresh to see turns and, eventually, the completion state.</li>
+        <li><strong>Edit and decide.</strong> Approve or dismiss suggestions, edit the brief and checklist, mark it reviewed, then record the project outcome. Confirm the dashboard counters update.</li>
+        <li><strong>Test isolation.</strong> Sign out, create a second account and confirm it sees an empty workspace and cannot open the first account's brief URL.</li>
+        <li><strong>Run the tests.</strong> <span class="mono">npm test</span> passes without any Supabase or AI service because dependencies are injected.</li>
+      </ol>
+
+      <div class="fig" style="width: 78%">
+        <img src="screenshots/01-login-desktop.png" alt="BriefReady sign-in screen" />
+        <figcaption>Sign in: account access with inline validation and a clear explanation of email confirmation.</figcaption>
+      </div>
+    </section>
+
+    <!-- ============ 24 ROUND 3 ============ -->
+    <section class="section newpage">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">24</span> Three substantial Round 3 improvements</div>
+        <h1>Draft commitments — pending approval</h1>
+      </div>
+
+      <div class="callout amber">
+        <div class="label">Status: draft, not yet approved</div>
+        <p>
+          These three proposals are the candidate Round 3 commitments. They are substantial product
+          capabilities, not cosmetic changes. They have <strong>not</strong> been confirmed by the team
+          leader and must be approved, edited or replaced before the submission form is finalised.
+        </p>
+      </div>
+
+      <div class="proposal">
+        <div class="tag">Proposal 1 · Draft</div>
+        <h3>Scope Change Ledger</h3>
+        <dl>
+          <dt>What it will do</dt>
+          <dd>
+            Version-to-version diff of the brief, plus a client-facing change request: the freelancer
+            proposes an added, removed or altered requirement, the client sees the impact in plain
+            language and approves or declines it, and the decision is recorded against the brief.
+          </dd>
+          <dt>User benefit</dt>
+          <dd>Ends the “that was already included” argument. Every post-signoff change has a timestamp, a client decision and a visible effect on the deliverables checklist.</dd>
+          <dt>Why it is substantial</dt>
+          <dd>Requires new data modelling (change entries and decisions), a client-facing approval flow with its own tokens, integration into the report and dashboard, and an audit view. It changes the product from a scoping tool into a lightweight agreement record.</dd>
+          <dt>Successful delivery</dt>
+          <dd>A freelancer can propose a change from any brief version, a client can approve or decline it without an account, the brief history shows who changed what and when, and tests cover stale versions, revoked links and cross-account access.</dd>
+        </dl>
+      </div>
+
+      <div class="proposal">
+        <div class="tag">Proposal 2 · Draft</div>
+        <h3>Interview Delivery and Resume</h3>
+        <dl>
+          <dt>What it will do</dt>
+          <dd>
+            Send the client link by email from inside the workspace, remind the client when an
+            interview stalls, and let the client resume on another device through a one-time emailed
+            sign-in link instead of relying on a link cached in one browser.
+          </dd>
+          <dt>User benefit</dt>
+          <dd>Most abandoned interviews are delivery problems, not content problems. Clients finish on the device they actually use, and freelancers stop chasing links manually.</dd>
+          <dt>Why it is substantial</dt>
+          <dd>Introduces a transactional email provider, deliverability handling, tokenised resume flows, reminder scheduling, new session states and privacy rules for email addresses — with tests for expiry, revocation and replay.</dd>
+          <dt>Successful delivery</dt>
+          <dd>Interview completion rate is measurable per brief, reminders are configurable, a resume link works once and expires, and no email address is exposed to the client page or another account.</dd>
+        </dl>
+      </div>
+
+      <div class="proposal">
+        <div class="tag">Proposal 3 · Draft</div>
+        <h3>Grounded Estimate and Proposal Builder</h3>
+        <dl>
+          <dt>What it will do</dt>
+          <dd>
+            Turn the confirmed brief into a priced proposal: a rate card per deliverable, effort ranges,
+            optional items separated from committed scope, assumptions and exclusions, exported as a
+            branded PDF the freelancer can send.
+          </dd>
+          <dt>User benefit</dt>
+          <dd>Closes the gap between “what the client agreed” and “what it costs”. The estimate is tied to
+            cited requirements, so it can be defended line by line.</dd>
+          <dt>Why it is substantial</dt>
+          <dd>Requires an estimate model, rate-card settings, deterministic calculations (the AI may suggest
+            effort but must not invent prices), a document renderer, export, versioning and tests that
+            reject an estimate line with no grounded deliverable.</dd>
+          <dt>Successful delivery</dt>
+          <dd>A freelancer can produce a proposal PDF from a reviewed brief, every line traces to a
+            deliverable, optional and excluded items are explicit, and the exported document matches the
+            approved brief version.</dd>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ============ 25 CONCLUSION ============ -->
+    <section class="section">
+      <div class="section-head">
+        <div class="eyebrow"><span class="section-num">25</span> Conclusion</div>
+        <h1>A defensible scope, before the work starts</h1>
+      </div>
+
+      <p>
+        BriefReady now does the thing it promised: it takes a vague client message, extracts what is
+        actually confirmed, asks the client the questions that matter in language they understand, and
+        produces a report and brief the freelancer can stand behind. The implementation enforces
+        evidence, ownership and human approval rather than trusting the model to be careful.
+      </p>
+
+      <p>
+        Round 2 also fixed the parts a judge would notice first. The interface is coherent and
+        responsive; the client page is calm and finishable on a phone; the repository starts with one
+        command; the documentation no longer confuses an agent's blind spot with a product defect. The
+        test suite and the browser inspection cover different risks, and this report keeps them
+        separate.
+      </p>
+
+      <p>
+        The honest gaps are narrow and named: no hosted RLS verification, no httpOnly sessions, no
+        shared team workspace, no rendered clarification form, and no production deployment. The three
+        Round 3 proposals address the next most valuable problems — change control, interview
+        completion and priced proposals — and remain drafts until the team leader approves them.
+      </p>
+
+      <div class="callout">
+        <div class="label">Submission readiness</div>
+        <p>
+          Remaining before upload: team-leader approval of the three Round 3 commitments, choosing the
+          hosted URL or local walkthrough judges will use, and uploading this PDF to the submission
+          form. No deployment or upload has been performed by the development work described here.
+        </p>
+      </div>
+
+      <p class="end">
+        BriefReady · Team Orbit · CodeElitePune Hackathon · Round 2 · Parshv Chandaria ·
+        chandariaparshv@gmail.com
+      </p>
+    </section>
+  </body>
+</html>

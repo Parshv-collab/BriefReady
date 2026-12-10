@@ -26,7 +26,7 @@ flowchart LR
     end
     subgraph BackendServer [Node.js / Express backend]
         API[Routes /api]
-        MW[Middleware: CORS, JSON limit, rate limits, workspace/interview token checks]
+        MW[Middleware: CORS, JSON limit, rate limits, session verification, interview token checks]
     end
     DB[(Supabase PostgreSQL)]
     AI[AI providers: Google Gemini / NVIDIA NIM]
@@ -36,7 +36,7 @@ flowchart LR
         TR[training_* and knowledge_lessons]
     end
 
-    FE -->|fetch with X-Workspace-Token| API
+    FE -->|fetch with Authorization: Bearer| API
     CI -->|fetch without token| API
     API --> DB
     API --> AI
@@ -49,14 +49,21 @@ Stack: React 19, Vite 6, Tailwind CSS 4 (via `@tailwindcss/vite`). No router lib
 handled by inspecting `window.location.pathname` in `frontend/src/App.jsx`:
 
 - If the path matches `/interview/:token`, the app renders `ClientInterviewPage` (public interview).
-- Otherwise it renders the `FreelancerWorkspace` (dashboard / intake / brief workspace) inside `AppShell`.
+- Otherwise `AuthGate` validates the stored session and renders either `AuthPage` (login/signup) or the
+  `FreelancerWorkspace` (dashboard / intake / brief workspace) inside `AppShell`.
+
+Authentication is part of the app shell, not a visual nicety: the workspace is only mounted after
+`GET /api/auth/session` verifies the stored token, and every data request carries the same token. A
+`401` from any API call clears the stored session and returns the UI to the sign-in screen.
 
 ### Main frontend modules
 
 | Module | Responsibility |
 | --- | --- |
-| `frontend/src/App.jsx` | Top-level routing and workspace state orchestration (active view, active brief, interview session, history). |
-| `frontend/src/api/briefsApi.js` | API client: `fetch` wrapper, workspace token acquisition/storage (`briefready_workspace_token` in localStorage), interview link cache (`briefready_interview_links`), and typed API functions (`checkHealth`, `analyzeRequest`, `listBriefs`, `getBrief`, `patchBrief`, `submitClarifications`, `createInterviewSession`, `getInterviewSession`, `rejectInterviewSuggestion`, `getPublicInterview`, `submitPublicInterviewAnswer`). Public interview endpoints are called without the workspace token. |
+| `frontend/src/App.jsx` | Top-level routing, `AuthGate` (session validation and login/signup gating), and workspace state orchestration (active view, active brief, interview session, history). |
+| `frontend/src/api/authApi.js` | Authentication client: signup/login/logout/refresh through `/api/auth/*`, session persistence (`briefready_session` in localStorage), proactive refresh, and `onAuthChange` notifications. |
+| `frontend/src/components/AuthPage.jsx` | Login/signup screen with inline error and email-confirmation handling. |
+| `frontend/src/api/briefsApi.js` | API client: `fetch` wrapper that attaches `Authorization: Bearer <access token>`, clears the session on `401`, interview link cache scoped per account, and typed API functions (`checkHealth`, `analyzeRequest`, `listBriefs`, `getBrief`, `patchBrief`, `submitClarifications`, `createInterviewSession`, `getInterviewSession`, `rejectInterviewSuggestion`, `getPublicInterview`, `submitPublicInterviewAnswer`). Public interview endpoints are called without a token. |
 | `frontend/src/components/AppShell.jsx` | App shell with navigation (Dashboard, New Request, Active Brief, History) and a mobile menu; health status indicator; dialog-focus handling for the mobile menu. |
 | `frontend/src/components/DashboardView.jsx` | Workspace overview: stat cards, funnel, pipeline mix, project pipeline list, recorded loss reasons, and the project outcome dialog (mark converted/rejected). |
 | `frontend/src/components/IntakeWorkspace.jsx` | New request form: original request textarea (10–8000 characters), optional intake context fields, client label, analyze action. |
@@ -78,20 +85,23 @@ Stack: Node.js, Express 4, Zod 3, `@supabase/supabase-js`, `@google/genai`, `exp
 
 ### App factory and middleware (`backend/src/app.js`)
 
-`createApp({ repository, knowledgeRepository, geminiClientProvider, useGeminiInteractions, analyzeWithAI, processClarificationsWithAI, startInterviewWithAI, evaluateInterviewTurnWithAI })` builds the Express app with dependency injection so tests can supply in-memory repositories and AI functions.
+`createApp({ repository, authService, knowledgeRepository, geminiClientProvider, useGeminiInteractions, analyzeWithAI, processClarificationsWithAI, startInterviewWithAI, evaluateInterviewTurnWithAI })` builds the Express app with dependency injection so tests can supply in-memory repositories, a fake auth service, and AI functions.
 
 Middleware, in order:
 
 1. CORS restricted to `process.env.CLIENT_ORIGIN` (default `http://localhost:5173`).
 2. `express.json({ limit: '32kb' })`.
 3. General rate limit on `/api` (60 requests per minute).
-4. Routers: `/api/interview` (public interview token routes + workspace-authenticated brief interview routes) and `/api/briefs` (analysis, briefs, dashboard, interview management).
+4. Routers: `/api` auth routes (signup, login, refresh, session, logout), `/api/interview` (public
+   interview token routes + authenticated brief interview routes) and `/api/briefs` (analysis, briefs,
+   dashboard, interview management). Protected routers mount `createRequireAuth({ authService })`,
+   which verifies the bearer token with Supabase Auth and sets `req.ownerId` from the verified user id.
 5. JSON payload error handler: `entity.too.large` -> 413 `PAYLOAD_TOO_LARGE`; malformed JSON -> 400 `MALFORMED_JSON`.
 6. Centralized error handler: structured `{ error, message }` responses; server errors (>= 500) are logged and, in production, return a generic message.
 
 ### Routes
 
-Briefs router (`backend/src/routes/briefs.js`), all requiring a valid workspace token except `GET /api/health`:
+Briefs router (`backend/src/routes/briefs.js`), all requiring a verified Supabase Auth session except `GET /api/health`:
 
 - `POST /api/analyze` — body `{ originalRequest, intakeContext?, clientLabel? }`; validates with Zod; runs the developer analysis (Gemini when enabled, otherwise the injected `analyzeWithAI`); validates and assembles the result; persists the brief; returns 201 with the saved brief.
 - `GET /api/dashboard` — returns computed workspace metrics (see `backend/src/utils/dashboardMetrics.js`).
@@ -103,7 +113,7 @@ Briefs router (`backend/src/routes/briefs.js`), all requiring a valid workspace 
 
 Interview router (`backend/src/routes/interview.js`):
 
-- `POST /api/briefs/:id/interview` (workspace token) — body `{ regenerate?, expiresInDays? }`. If `regenerate: false` and an open session exists, reuses it and returns `{ session }` only. Otherwise creates a new session with a first question, a random interview token, and returns 201 `{ interviewUrl: "/interview/<token>", session }`. Prior open sessions are revoked.
+- `POST /api/briefs/:id/interview` (authenticated owner) — body `{ regenerate?, expiresInDays? }`. If `regenerate: false` and an open session exists, reuses it and returns `{ session }` only. Otherwise creates a new session with a first question, a random interview token, and returns 201 `{ interviewUrl: "/interview/<token>", session }`. Prior open sessions are revoked.
 - `GET /api/interview/:token` (public, rate limit 60/min) — returns the public interview view: status, project title, current question, conversation history, turn number, turns completed, max turns, version, expiry, completion timestamp and (once finished) a client summary of confirmed points. Session must be open (not revoked/expired); finished sessions are still readable this way.
 - `POST /api/interview/:token/answer` (public, rate limit 20/min) — body `{ expectedVersion, answer, idempotencyKey? }`; idempotent via `Idempotency-Key` header or body. Validates the answer, evaluates the turn, advances the interview state, and returns the updated public view.
 - Session availability rules: unknown token -> 404 `INTERVIEW_NOT_FOUND`; revoked -> 410 `INTERVIEW_REVOKED`; expired -> 410 `INTERVIEW_EXPIRED`; answering a finished session -> 409 `INTERVIEW_ALREADY_FINISHED`; version mismatch on answer -> 409 `INTERVIEW_VERSION_CONFLICT`.
@@ -129,8 +139,9 @@ validated by strict schemas and validators before being persisted; AI output is 
 ### Database access layer (`backend/src/db/supabase.js`)
 
 A Supabase admin client is created with the service role key; session is not persisted. Repository
-methods are scoped by `ownerTokenHash` (workspace token hash), so briefs and sessions are never returned
-across workspaces. Row-to-API mapping never exposes `owner_token_hash`. Optimistic concurrency uses a
+methods are scoped by the verified owner user id (`owner_user_id`), so briefs and sessions are never
+returned across accounts. Row-to-API mapping never exposes `owner_user_id` or `owner_token_hash`.
+Optimistic concurrency uses a
 `version` column on `briefs` and `interview_sessions`; update functions return a conflict when the
 expected version is stale.
 
@@ -187,18 +198,29 @@ independentValidator, trainer) is available in `backend/src/training/`.
 
 ## 4. Authentication and Authorization
 
-- **Workspace token:** the frontend generates a UUID v4 and stores it in localStorage
-  (`briefready_workspace_token`); it is sent as the `X-Workspace-Token` header. The backend validates
-  UUID v4 format, hashes the token (SHA-256), and attaches only the hash as `req.ownerTokenHash`.
-  All brief/interview-management routes require this header; `GET /api/health` and public interview
-  routes do not.
+- **Freelancer accounts (Supabase Auth):** `POST /api/auth/signup|login` call Supabase Auth from the
+  backend and return `{ user, session }`; the browser stores the session in localStorage
+  (`briefready_session`) and never sees the anon key. `GET /api/auth/session` verifies the token on page
+  load, `POST /api/auth/refresh` rotates it, and `POST /api/auth/logout` revokes it server-side.
+- **Request verification:** `createRequireAuth` (`backend/src/auth/requireAuth.js`) reads
+  `Authorization: Bearer <token>`, calls Supabase Auth `auth.getUser`, and sets `req.user` and
+  `req.ownerId` from the verified user. All brief/interview-management routes require it;
+  `GET /api/health`, `/api/auth/signup|login|refresh`, and public interview routes do not.
+- **Ownership:** repository methods filter by `req.ownerId`; `/api/analyze` writes it as
+  `briefs.owner_user_id`. A body/query/header user id is never used as proof of ownership, and the strict
+  request schemas reject such fields outright.
+- **Database policies:** migration `007` adds `owner_user_id` and RLS policies for the `authenticated`
+  role (`owner_user_id = auth.uid()`; sessions via their brief). `anon` has no table access. The backend
+  uses the service role (bypasses RLS) and therefore also filters by owner in every query.
 - **Interview token:** a 256-bit random URL-safe token is generated per interview session; only its
-  SHA-256 hash is stored. Public interview routes validate token format and look up the session by hash.
+  SHA-256 hash is stored. Public interview routes validate token format and look up the session by hash,
+  returning only the minimum client view. No freelancer account is needed.
   Tokens are never logged or echoed in API responses (the create-interview response returns the raw
   token once, in the relative `interviewUrl`).
-- **Data isolation:** all brief reads/updates are scoped by `ownerTokenHash`; interview sessions are
-  reachable only via their token. Supabase Row Level Security is enabled on `briefs` and
-  `interview_sessions`; the backend uses the service role key.
+- **Data isolation:** all brief reads/updates are scoped by the verified `owner_user_id`; interview
+  sessions are reachable only via their token or through an owned brief. Supabase Row Level Security is
+  enabled on `briefs` and `interview_sessions` with owner policies for the `authenticated` role; the
+  backend uses the service role key and therefore also filters by owner in application code.
 
 ## 5. Request/Response Flow (summary)
 
@@ -232,12 +254,14 @@ Confirmed by source and tests:
 - AI envelope version 2 with prototype-pollution protection and bounded extensions.
 - Fallback provider (NVIDIA NIM) preserved when Gemini is not configured.
 - Dialog focus management added to workspace dialogs (initial focus, Tab wrap, Escape, focus restore,
-  scroll lock) via a shared hook; nested/overlapping dialogs are not fully trapped (known limitation).
+  scroll lock) via a shared hook; each dialog owns its focus scope, so nested/overlapping dialogs are
+  not coordinated under a single scope (known limitation).
 
 Reasonable explanations inferred from implementation (not separately recorded decisions):
 
-- Storing the workspace token in localStorage and the interview URL cache in localStorage; moving to an
-  httpOnly cookie requires backend changes.
+- Storing the session tokens in localStorage (survives reloads, readable by the app); an httpOnly
+  cookie architecture would require backend changes. The account-scoped interview URL cache is also in
+  localStorage.
 - Returning relative interview URLs; production hosts must rewrite `/interview/*` to the SPA.
 - The clarification-question answer UI component exists but is not currently rendered.
 
@@ -256,7 +280,7 @@ Proposed future (from the original Round 1 proposal / roadmap, not implemented):
   within freelancer-approved limits, capability allow-list, escalation).
 - Autonomous request intake channels with monitoring and notifications.
 - Outcome pattern analysis across client history.
-- Workspace token migration to an httpOnly cookie.
+- Session-token storage migration to an httpOnly cookie.
 - Full nested-dialog focus trapping.
 - Production deployment configuration and hosting.
 

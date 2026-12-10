@@ -3,9 +3,11 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { createBriefsRouter } from './routes/briefs.js';
 import { createInterviewRouter } from './routes/interview.js';
+import { createAuthRouter } from './routes/auth.js';
 
 export function createApp({
   repository,
+  authService = null,
   knowledgeRepository = null,
   geminiClientProvider = null,
   useGeminiInteractions = false,
@@ -45,10 +47,12 @@ export function createApp({
     });
   });
 
+  app.use('/api', createAuthRouter({ authService }));
   app.use(
     '/api',
     createInterviewRouter({
       repository,
+      authService,
       knowledgeRepository,
       geminiClientProvider,
       useGeminiInteractions,
@@ -60,6 +64,7 @@ export function createApp({
     '/api',
     createBriefsRouter({
       repository,
+      authService,
       knowledgeRepository,
       geminiClientProvider,
       useGeminiInteractions,

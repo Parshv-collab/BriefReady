@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { createTestAuthService } from './helpers/testAuth.js';
 
 function createGeminiTestRepository() {
   const briefs = new Map();
@@ -338,7 +339,7 @@ test('Gemini Interactions Suite (15 tests): Two-chat lifecycle, handover, shared
     ],
   });
 
-  const app = createApp({
+  const app = createApp({ authService: createTestAuthService(),
     repository,
     knowledgeRepository,
     geminiClientProvider: gemini.provider,
@@ -353,7 +354,7 @@ test('Gemini Interactions Suite (15 tests): Two-chat lifecycle, handover, shared
 
   const { baseUrl, close } = await startTestServer(app);
   const wsToken = crypto.randomUUID();
-  const headers = { 'Content-Type': 'application/json', 'X-Workspace-Token': wsToken };
+  const headers = { 'Content-Type': 'application/json', authorization: `Bearer test-${wsToken}` };
 
   try {
     // Analyze brief (Developer interaction #1)

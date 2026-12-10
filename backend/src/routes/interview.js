@@ -12,7 +12,7 @@ import {
   hashInterviewToken,
   isValidInterviewToken,
 } from '../utils/interviewToken.js';
-import { requireWorkspaceToken } from '../utils/workspaceToken.js';
+import { createRequireAuth } from '../auth/requireAuth.js';
 import {
   validateAndAdvanceInterviewTurn,
   validateAndBuildFirstQuestion,
@@ -91,6 +91,7 @@ function checkSessionAvailability(session, { allowFinished = false } = {}) {
 
 export function createInterviewRouter({
   repository,
+  authService = null,
   knowledgeRepository = null,
   geminiClientProvider = null,
   useGeminiInteractions = false,
@@ -121,8 +122,11 @@ export function createInterviewRouter({
     },
   });
 
+  // Freelancer-only routes: verified Supabase Auth session required.
+  const requireAuth = createRequireAuth({ authService });
+
   // Freelancer: Create (or regenerate) a private client interview link
-  router.post('/briefs/:id/interview', requireWorkspaceToken, async (req, res, next) => {
+  router.post('/briefs/:id/interview', requireAuth, async (req, res, next) => {
     try {
       const idCheck = uuidParamSchema.safeParse(req.params.id);
       if (!idCheck.success) {
@@ -141,7 +145,7 @@ export function createInterviewRouter({
         });
       }
 
-      const brief = await repository.getBriefById(idCheck.data, req.ownerTokenHash);
+      const brief = await repository.getBriefById(idCheck.data, req.ownerId);
       if (!brief) {
         return res.status(404).json({
           error: 'BRIEF_NOT_FOUND',
@@ -230,7 +234,7 @@ export function createInterviewRouter({
   });
 
   // Freelancer: Monitor interview status, turns, and pending report
-  router.get('/briefs/:id/interview', requireWorkspaceToken, async (req, res, next) => {
+  router.get('/briefs/:id/interview', requireAuth, async (req, res, next) => {
     try {
       const idCheck = uuidParamSchema.safeParse(req.params.id);
       if (!idCheck.success) {
@@ -240,7 +244,7 @@ export function createInterviewRouter({
         });
       }
 
-      const brief = await repository.getBriefById(idCheck.data, req.ownerTokenHash);
+      const brief = await repository.getBriefById(idCheck.data, req.ownerId);
       if (!brief) {
         return res.status(404).json({
           error: 'BRIEF_NOT_FOUND',
@@ -263,7 +267,7 @@ export function createInterviewRouter({
   });
 
   // Freelancer: Persist rejection of a pending interview suggestion
-  router.patch('/briefs/:id/interview', requireWorkspaceToken, async (req, res, next) => {
+  router.patch('/briefs/:id/interview', requireAuth, async (req, res, next) => {
     try {
       const idCheck = uuidParamSchema.safeParse(req.params.id);
       if (!idCheck.success) {
@@ -282,7 +286,7 @@ export function createInterviewRouter({
         });
       }
 
-      const brief = await repository.getBriefById(idCheck.data, req.ownerTokenHash);
+      const brief = await repository.getBriefById(idCheck.data, req.ownerId);
       if (!brief) {
         return res.status(404).json({
           error: 'BRIEF_NOT_FOUND',

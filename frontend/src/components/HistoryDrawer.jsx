@@ -1,5 +1,5 @@
-import { useId, useRef } from 'react';
-import { useDialogFocus } from '../hooks/useDialogFocus.js';
+import { useId, useRef } from "react";
+import { useDialogFocus } from "../hooks/useDialogFocus.js";
 
 export default function HistoryDrawer({
   isOpen,
@@ -25,7 +25,7 @@ export default function HistoryDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex justify-end bg-slate-950/70 backdrop-blur-sm"
+      className="fixed inset-0 z-40 flex justify-end bg-ink/40 "
       onClick={onClose}
     >
       <aside
@@ -35,12 +35,12 @@ export default function HistoryDrawer({
         aria-labelledby={titleId}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        className="glass-panel flex h-full w-full max-w-md flex-col rounded-none rounded-l-3xl border-r-0 p-6 outline-none"
+        className="card flex h-full w-full max-w-md flex-col rounded-none rounded-l-3xl border-r-0 p-6 outline-none"
       >
-        <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-4">
+        <div className="mb-5 flex items-center justify-between border-b border-line pb-4">
           <div>
-            <span className="section-label">Workspace History</span>
-            <h2 id={titleId} className="mt-1 text-lg font-semibold text-slate-100">
+            <span className="eyebrow">Workspace History</span>
+            <h2 id={titleId} className="mt-1 text-lg font-semibold text-ink">
               Saved Client Briefs
             </h2>
           </div>
@@ -48,27 +48,30 @@ export default function HistoryDrawer({
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/10 hover:text-white"
+            className="rounded-md border border-line bg-surface-muted px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-sunken hover:text-ink"
           >
             Close
           </button>
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto pr-1">
-          {isLoading && <p className="text-xs text-slate-400">Loading workspace briefs...</p>}
+          {isLoading && (
+            <p className="text-xs text-muted">Loading workspace briefs...</p>
+          )}
 
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 text-xs text-rose-200"
+              className="rounded-md border border-danger/30 bg-danger-soft p-3 text-xs text-danger"
             >
               {error}
             </div>
           )}
 
           {!isLoading && !error && briefs.length === 0 && (
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5 text-center text-xs text-slate-400">
-              No saved briefs in this workspace yet. Analyze a project request to create one.
+            <div className="rounded-md border border-line bg-surface-muted p-5 text-center text-xs text-muted">
+              No saved briefs in this workspace yet. Analyze a project request
+              to create one.
             </div>
           )}
 
@@ -77,22 +80,24 @@ export default function HistoryDrawer({
               key={item.id}
               type="button"
               onClick={() => onSelectBrief(item.id)}
-              className={`glass-card w-full p-4 text-left ${
-                item.id === activeBriefId ? 'glow-active' : ''
+              className={`card-muted w-full p-4 text-left ${
+                item.id === activeBriefId ? "tab-active" : ""
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-violet-300">
-                  {item.clientLabel || 'Unlabeled Client'}
+                <span className="text-[11px] font-medium text-brand">
+                  {item.clientLabel || "Unlabeled Client"}
                 </span>
                 {item.outcomeVerifiedAt && (
-                  <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                  <span className="rounded-full border border-success/30 bg-success-soft px-2 py-0.5 text-[10px] font-medium text-success">
                     Outcome Verified
                   </span>
                 )}
               </div>
-              <p className="mt-1 line-clamp-1 text-sm font-medium text-slate-100">{item.title}</p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 line-clamp-1 text-sm font-medium text-ink">
+                {item.title}
+              </p>
+              <p className="mt-1 text-[11px] text-muted">
                 {new Date(item.createdAt).toLocaleString()}
               </p>
             </button>

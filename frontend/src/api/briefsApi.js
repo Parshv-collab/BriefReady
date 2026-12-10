@@ -1,37 +1,24 @@
-function getApiBaseUrl() {
-  const configured =
-    globalThis.__BRIEFREADY_API_BASE_URL__ ||
-    import.meta.env?.VITE_API_BASE_URL ||
-    'http://localhost:3001';
-  return String(configured).replace(/\/+$/, '');
-}
+import { getApiBaseUrl } from "./apiConfig.js";
+import { clearSession, getAccessToken, getStoredUser } from "./authApi.js";
 
-const WORKSPACE_TOKEN_KEY = 'briefready_workspace_token';
-const INTERVIEW_LINKS_KEY = 'briefready_interview_links';
-const UUID_V4_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const INTERVIEW_LINKS_PREFIX = "briefready_interview_links";
 
 /**
- * Retrieves or generates a per-browser UUID v4 workspace token.
- * Stored only in localStorage, never logged or displayed in UI.
- * Malformed tokens are replaced; valid UUID v4 tokens are never silently discarded.
+ * Interview link cache is scoped to the signed-in account so one freelancer's
+ * cached client links are never shown to another account in the same browser.
  */
-export function getOrCreateWorkspaceToken() {
-  const existing = window.localStorage.getItem(WORKSPACE_TOKEN_KEY);
-  if (existing && UUID_V4_REGEX.test(existing.trim())) {
-    return existing.trim();
-  }
-  const freshToken = crypto.randomUUID();
-  window.localStorage.setItem(WORKSPACE_TOKEN_KEY, freshToken);
-  return freshToken;
+function interviewLinksKey() {
+  const userId = getStoredUser()?.id;
+  return `${INTERVIEW_LINKS_PREFIX}:${userId ?? "anonymous"}`;
 }
 
 export function saveInterviewUrlForBrief(briefId, interviewUrl) {
   try {
-    const raw = window.localStorage.getItem(INTERVIEW_LINKS_KEY);
+    const key = interviewLinksKey();
+    const raw = window.localStorage.getItem(key);
     const map = raw ? JSON.parse(raw) : {};
     map[briefId] = interviewUrl;
-    window.localStorage.setItem(INTERVIEW_LINKS_KEY, JSON.stringify(map));
+    window.localStorage.setItem(key, JSON.stringify(map));
   } catch {
     // Ignore storage quota errors
   }
@@ -39,7 +26,7 @@ export function saveInterviewUrlForBrief(briefId, interviewUrl) {
 
 export function getSavedInterviewUrlForBrief(briefId) {
   try {
-    const raw = window.localStorage.getItem(INTERVIEW_LINKS_KEY);
+    const raw = window.localStorage.getItem(interviewLinksKey());
     const map = raw ? JSON.parse(raw) : {};
     return map[briefId] || null;
   } catch {
@@ -48,50 +35,68 @@ export function getSavedInterviewUrlForBrief(briefId) {
 }
 
 function formatFriendlyError(status, code, fallbackMessage) {
-  if (status === 401 || code === 'WORKSPACE_TOKEN_REQUIRED' || code === 'INVALID_WORKSPACE_TOKEN') {
-    return 'Workspace authentication failed. Your workspace credentials were rejected by the server.';
+  if (
+    code === "AUTH_REQUIRED" ||
+    code === "INVALID_SESSION" ||
+    status === 401
+  ) {
+    return "Your session has expired. Please sign in again.";
   }
-  if (code === 'INTERVIEW_EXPIRED') {
-    return 'This client interview link has expired. Please ask your project lead for a new link.';
+  if (code === "INTERVIEW_EXPIRED") {
+    return "This client interview link has expired. Please ask your project lead for a new link.";
   }
-  if (code === 'INTERVIEW_REVOKED') {
-    return 'This client interview link is no longer active because a newer link was issued.';
+  if (code === "INTERVIEW_REVOKED") {
+    return "This client interview link is no longer active because a newer link was issued.";
   }
-  if (code === 'INTERVIEW_ALREADY_FINISHED') {
-    return 'This interview has already been completed.';
+  if (code === "INTERVIEW_ALREADY_FINISHED") {
+    return "This interview has already been completed.";
   }
-  if (code === 'INVALID_INTERVIEW_TOKEN' || (status === 404 && code === 'INTERVIEW_NOT_FOUND')) {
-    return 'This interview link is invalid or could not be found.';
+  if (
+    code === "INVALID_INTERVIEW_TOKEN" ||
+    (status === 404 && code === "INTERVIEW_NOT_FOUND")
+  ) {
+    return "This interview link is invalid or could not be found.";
   }
-  if (status === 409 || code === 'BRIEF_VERSION_CONFLICT' || code === 'INTERVIEW_VERSION_CONFLICT') {
-    return 'This record was updated elsewhere. Please reload the latest version before continuing.';
+  if (
+    status === 409 ||
+    code === "BRIEF_VERSION_CONFLICT" ||
+    code === "INTERVIEW_VERSION_CONFLICT"
+  ) {
+    return "This record was updated elsewhere. Please reload the latest version before continuing.";
   }
-  if (status === 503 && code === 'AI_NOT_CONFIGURED') {
-    return 'AI analysis is not configured on the server yet. Please add NVIDIA NIM credentials.';
+  if (status === 503 && code === "AI_NOT_CONFIGURED") {
+    return "AI analysis is not configured on the server yet. Please add NVIDIA NIM credentials.";
   }
-  if (status === 503 && code === 'DB_NOT_CONFIGURED') {
-    return 'Database storage is not configured on the server yet. Please add Supabase credentials.';
+  if (status === 503 && code === "DB_NOT_CONFIGURED") {
+    return "Database storage is not configured on the server yet. Please add Supabase credentials.";
   }
-  if (status === 504 || code === 'AI_TIMEOUT') {
-    return 'The AI service took too long to respond. Your input was preserved—please try again.';
+  if (status === 504 || code === "AI_TIMEOUT") {
+    return "The AI service took too long to respond. Your input was preserved—please try again.";
   }
   if (status >= 500) {
-    return 'A server error occurred while processing your request. Please try again.';
+    return "A server error occurred while processing your request. Please try again.";
   }
   return fallbackMessage || `Request failed (${status})`;
 }
 
 async function apiRequest(
   path,
-  { method = 'GET', body, requiresToken = true, extraHeaders = {} } = {}
+  { method = "GET", body, requiresToken = true, extraHeaders = {} } = {},
 ) {
   const headers = {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
     ...extraHeaders,
   };
 
   if (requiresToken) {
-    headers['X-Workspace-Token'] = getOrCreateWorkspaceToken();
+    const accessToken = await getAccessToken();
+    if (!accessToken) {
+      const err = new Error("Please sign in to continue.");
+      err.status = 401;
+      err.code = "AUTH_REQUIRED";
+      throw err;
+    }
+    headers.Authorization = `Bearer ${accessToken}`;
   }
 
   let response;
@@ -103,18 +108,25 @@ async function apiRequest(
     });
   } catch {
     const err = new Error(
-      'Unable to reach the BriefReady server. Please check your connection and confirm the backend is running.'
+      "Unable to reach the BriefReady server. Please check your connection and confirm the backend is running.",
     );
     err.status = 0;
-    err.code = 'NETWORK_ERROR';
+    err.code = "NETWORK_ERROR";
     throw err;
   }
 
   const payload = await response.json().catch(() => ({}));
 
+  if (response.status === 401) {
+    // The stored session is no longer valid: drop it so the UI returns to sign-in.
+    clearSession();
+  }
+
   if (!response.ok) {
-    const code = payload.error || 'REQUEST_FAILED';
-    const err = new Error(formatFriendlyError(response.status, code, payload.message));
+    const code = payload.error || "REQUEST_FAILED";
+    const err = new Error(
+      formatFriendlyError(response.status, code, payload.message),
+    );
     err.status = response.status;
     err.code = code;
     err.details = payload.details;
@@ -125,22 +137,26 @@ async function apiRequest(
 }
 
 export function checkHealth() {
-  return apiRequest('/api/health', { requiresToken: false });
+  return apiRequest("/api/health", { requiresToken: false });
 }
 
-export function analyzeRequest({ originalRequest, intakeContext, clientLabel }) {
-  return apiRequest('/api/analyze', {
-    method: 'POST',
+export function analyzeRequest({
+  originalRequest,
+  intakeContext,
+  clientLabel,
+}) {
+  return apiRequest("/api/analyze", {
+    method: "POST",
     body: { originalRequest, intakeContext, clientLabel },
   });
 }
 
 export function listBriefs() {
-  return apiRequest('/api/briefs');
+  return apiRequest("/api/briefs");
 }
 
 export function getDashboard() {
-  return apiRequest('/api/dashboard');
+  return apiRequest("/api/dashboard");
 }
 
 export function getBrief(id) {
@@ -149,7 +165,7 @@ export function getBrief(id) {
 
 export function patchBrief(id, updates) {
   return apiRequest(`/api/briefs/${id}`, {
-    method: 'PATCH',
+    method: "PATCH",
     body: updates,
   });
 }
@@ -160,7 +176,7 @@ export function submitClarifications(id, answers, expectedVersion) {
     body.expectedVersion = expectedVersion;
   }
   return apiRequest(`/api/briefs/${id}/clarifications`, {
-    method: 'POST',
+    method: "POST",
     body,
   });
 }
@@ -168,7 +184,7 @@ export function submitClarifications(id, answers, expectedVersion) {
 // Freelancer interview management
 export function createInterviewSession(briefId, options = {}) {
   return apiRequest(`/api/briefs/${briefId}/interview`, {
-    method: 'POST',
+    method: "POST",
     body: options,
   });
 }
@@ -179,7 +195,7 @@ export function getInterviewSession(briefId) {
 
 export function rejectInterviewSuggestion(briefId, rejectedKey) {
   return apiRequest(`/api/briefs/${briefId}/interview`, {
-    method: 'PATCH',
+    method: "PATCH",
     body: { rejectedKey },
   });
 }
@@ -193,12 +209,12 @@ export function getPublicInterview(token) {
 
 export function submitPublicInterviewAnswer(
   token,
-  { expectedVersion, answer, idempotencyKey }
+  { expectedVersion, answer, idempotencyKey },
 ) {
   return apiRequest(`/api/interview/${encodeURIComponent(token)}/answer`, {
-    method: 'POST',
+    method: "POST",
     requiresToken: false,
-    extraHeaders: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {},
+    extraHeaders: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {},
     body: {
       expectedVersion,
       answer,

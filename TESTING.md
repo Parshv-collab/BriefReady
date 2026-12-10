@@ -28,11 +28,12 @@ tests directory is executed.
 
 ## 2. Test Inventory and Coverage
 
-Backend (34 test files, 161 tests, all passing):
+Backend (35 test files, 170 tests, all passing):
 
 | File | Coverage |
 | --- | --- |
-| `api.test.js` | Workspace auth (missing/invalid token), request validation, analysis endpoint contract, payload size, malformed JSON, error handler. |
+| `api.test.js` | Session auth (missing/malformed/unverifiable bearer token), request validation, analysis endpoint contract, payload size, malformed JSON, error handler. |
+| `authIsolation.test.js` | Signup/login/refresh/logout, duplicate and weak-credential errors, invalid/expired/revoked sessions, unauthenticated access to every protected route, two-account separation for briefs/dashboard/interviews, cross-account update/delete attempts, client-supplied ownership ids ignored, client interview access without an account, and fail-closed behaviour without an auth service. |
 | `clarifications.test.js` | Clarification answer validation (unknown/already-answered question ids), merge validation, version conflicts, answer processing and follow-up generation. |
 | `dashboard.test.js` | `computeDashboardMetrics`: overview counters, conversion funnel, rejection breakdown, pipeline status derivation. |
 | `deliverableProvenanceAcrossSessions.test.js` | Deliverable source validation against confirmed facts from all interview sessions of a brief (D-08). |
@@ -60,30 +61,37 @@ Backend (34 test files, 161 tests, all passing):
 | `trainingPipeline.test.js` | Training pipeline scripts (distiller, evaluator, independent validator) run on synthetic data. |
 | `validation.test.js` | Analysis/clarification validation gates: evidence grounding, duplicates, ambiguity requirements, deliverable source validation, clarification answer validation. |
 
-Frontend (4 test files, 20 tests, all passing):
+Frontend (5 test files, 25 tests, all passing):
 
 | File | Coverage |
 | --- | --- |
+| `auth.test.js` | Frontend auth flow: signup persists a session, duplicate/weak signup rejected, login success and failure, logout clears and revokes, invalid and expired sessions are cleared, refresh rotates an expired token. |
 | `focusTrap.test.js` | Dialog focus management: initial focus, Tab wrapping within the dialog, Escape to close, focus restoration, scroll lock. |
-| `integration.test.js` | End-to-end API integration with an in-memory server: full lifecycle (analyze -> brief -> interview link -> client answer -> report), multi-round clarifications, manual edits, version conflicts, workspace isolation. |
+| `integration.test.js` | End-to-end API integration with an in-memory server: signup, full lifecycle (analyze -> brief -> interview link -> client answer -> report), multi-round clarifications, manual edits, version conflicts, account isolation, session-expiry handling, friendly server/network errors. |
 | `interviewIntegration.test.js` | Interview lifecycle integration: create session, public view, answer submission, report generation, clarification flow from interview context. |
 | `uxRegression.test.js` | UX regression checks for workspace views, navigation, dialog behaviour, and known limitations. |
 
 ## 3. How Tests Work
 
 - Tests use Node's built-in `node:test` runner with `node:assert`.
-- Backend tests inject in-memory repositories and AI functions into `createApp` (dependency injection in
-  `backend/src/app.js`). No live Supabase connection and no live AI calls are required.
+- Backend tests inject in-memory repositories, a deterministic fake auth service
+  (`backend/tests/helpers/testAuth.js`), and AI functions into `createApp` (dependency injection in
+  `backend/src/app.js`). Tokens of the form `test-<userId>` verify as that identity; `test-expired-<id>`
+  always fails. No live Supabase connection and no live AI calls are required.
 - Frontend tests use `node:test` against the React components' logic and API integration via a local
-  test server that mimics the backend routes.
+  test server that runs the real backend app with the fake auth service, so signup/login/logout and
+  session persistence are exercised end to end over HTTP.
+- These tests prove the HTTP authorization layer and the owner-scoped query contract. They do NOT
+  execute the SQL RLS policies; the database-level verification plan is in
+  [`SETUP_AND_DEPLOYMENT.md`](SETUP_AND_DEPLOYMENT.md).
 
 ## 4. Verified Numbers
 
-- Backend: 34 test files, 161 tests, 0 failures.
-- Frontend: 4 test files, 20 tests, 0 failures.
-- Frontend production build (Vite): 43 modules transformed; output `dist/index.html`,
-  `dist/assets/index-*.css` (61.15 kB / 9.63 kB gzip) and `dist/assets/index-*.js` (328.24 kB /
-  93.96 kB gzip).
+- Backend: 35 test files, 170 tests, 0 failures.
+- Frontend: 5 test files, 25 tests, 0 failures.
+- Frontend production build (Vite): 46 modules transformed; output `dist/index.html`,
+  `dist/assets/index-*.css` (42.31 kB / 7.56 kB gzip) and `dist/assets/index-*.js` (334.59 kB /
+  95.90 kB gzip).
 
 ## 5. Evaluation Evidence (from earlier artifacts, not part of the test suite)
 
@@ -95,12 +103,17 @@ The earlier evaluation checkpoints (scenario-scoped runs) show:
 
 ## 6. What Is Not Verified Here
 
-- Live Supabase database (migrations are not executed in tests; the repository is faked).
+- Live Supabase database and its RLS policies (migrations are not executed in tests; the repository is
+  faked). See the two-account PostgREST verification plan in `SETUP_AND_DEPLOYMENT.md`.
+- Live Supabase Auth (signup/login are tested against an injected auth service, not the hosted provider).
 - Live Gemini or NVIDIA NIM provider calls.
 - Browser-based end-to-end tests (no Playwright/Cypress in this repository).
-- Full page-by-page responsive and interactive visual verification of every view; this requires a
-  running backend with data and was not performed.
+- Manual browser verification is separate from the suite: the primary screens were rendered and
+  inspected at 1440×900, 834×1112 and 390×844 against a seeded local backend. That check covered
+  sign-in, sign-up, dashboard, intake, report, interview management, evidence, editable brief, history
+  and the public client interview; no console errors or horizontal overflow were observed at mobile
+  width. The screenshots are in [`submission/screenshots/`](submission/screenshots). This was a manual
+  visual check, not an automated visual-regression suite.
 
-Known UI limitations (nested/overlapping dialogs, unwired ClarificationsPanel, missing vague-term
-keyword detection) are documented in [USER_GUIDE](USER_GUIDE.md) and
-[ROUND_1_COMPLIANCE](ROUND_1_COMPLIANCE.md).
+Known UI limitations (per-dialog focus scopes, unwired ClarificationsPanel, missing vague-term keyword
+detection) are documented in [USER_GUIDE](USER_GUIDE.md) and [ROUND_1_COMPLIANCE](ROUND_1_COMPLIANCE.md).

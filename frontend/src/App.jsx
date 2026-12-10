@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from "react";
 import {
   analyzeRequest,
   checkHealth,
@@ -11,25 +11,27 @@ import {
   patchBrief,
   rejectInterviewSuggestion,
   saveInterviewUrlForBrief,
-} from './api/briefsApi.js';
-import AppShell from './components/AppShell.jsx';
-import DashboardView from './components/DashboardView.jsx';
-import IntakeWorkspace from './components/IntakeWorkspace.jsx';
-import FinalRequirementsReport from './components/FinalRequirementsReport.jsx';
-import EvidenceAndFindings from './components/EvidenceAndFindings.jsx';
-import InterviewPanel from './components/InterviewPanel.jsx';
-import EditableBriefPanel from './components/EditableBriefPanel.jsx';
-import HistoryDrawer from './components/HistoryDrawer.jsx';
-import ClientInterviewPage from './components/ClientInterviewPage.jsx';
+} from "./api/briefsApi.js";
+import AppShell from "./components/AppShell.jsx";
+import DashboardView from "./components/DashboardView.jsx";
+import IntakeWorkspace from "./components/IntakeWorkspace.jsx";
+import FinalRequirementsReport from "./components/FinalRequirementsReport.jsx";
+import EvidenceAndFindings from "./components/EvidenceAndFindings.jsx";
+import InterviewPanel from "./components/InterviewPanel.jsx";
+import EditableBriefPanel from "./components/EditableBriefPanel.jsx";
+import HistoryDrawer from "./components/HistoryDrawer.jsx";
+import ClientInterviewPage from "./components/ClientInterviewPage.jsx";
+import AuthPage from "./components/AuthPage.jsx";
+import { onAuthChange, signOut, validateSession } from "./api/authApi.js";
 import {
   getInterviewResponseNotice,
   getOutcomeErrorMessage,
   resolveDisplayedInterviewUrl,
   resolveInterviewUrlFromResponse,
-} from './utils/uiHelpers.js';
+} from "./utils/uiHelpers.js";
 
 function getInterviewTokenFromPath() {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === "undefined") return null;
   const match = window.location.pathname.match(/^\/interview\/([^/]+)\/?$/);
   return match ? decodeURIComponent(match[1]) : null;
 }
@@ -37,16 +39,103 @@ function getInterviewTokenFromPath() {
 export default function App() {
   const clientInterviewToken = getInterviewTokenFromPath();
   if (clientInterviewToken) {
+    // Clients open their interview link without any freelancer account.
     return <ClientInterviewPage token={clientInterviewToken} />;
   }
 
-  return <FreelancerWorkspace />;
+  return <AuthGate />;
 }
 
-function FreelancerWorkspace() {
-  const [healthStatus, setHealthStatus] = useState('checking');
-  const [activeView, setActiveView] = useState('dashboard');
-  const [workspaceTab, setWorkspaceTab] = useState('report');
+/**
+ * Gates the freelancer dashboard and workspace behind a verified session.
+ * Hiding data in the UI is never the security boundary; the backend verifies
+ * every request against the same account.
+ */
+function AuthGate() {
+  const [authState, setAuthState] = useState({
+    status: "loading",
+    user: null,
+    error: null,
+  });
+
+  useEffect(() => {
+    let mounted = true;
+
+    validateSession()
+      .then((user) => {
+        if (!mounted) return;
+        setAuthState({
+          status: user ? "authenticated" : "anonymous",
+          user: user ?? null,
+          error: null,
+        });
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        setAuthState({ status: "anonymous", user: null, error: err.message });
+      });
+
+    const unsubscribe = onAuthChange((session) => {
+      if (!mounted || session) return;
+      setAuthState((prev) =>
+        prev.status === "authenticated"
+          ? {
+              status: "anonymous",
+              user: null,
+              error: "Your session has ended. Please sign in again.",
+            }
+          : prev,
+      );
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const handleSignOut = async () => {
+    await signOut();
+    setAuthState({ status: "anonymous", user: null, error: null });
+  };
+
+  if (authState.status === "loading") {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="card px-6 py-5 text-center">
+          <p className="text-sm font-medium text-ink">
+            Loading your workspace…
+          </p>
+          <p className="mt-1 text-xs text-muted">Verifying your session</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (authState.status !== "authenticated") {
+    return (
+      <AuthPage
+        initialError={authState.error}
+        onAuthenticated={(user) =>
+          setAuthState({
+            status: "authenticated",
+            user: user ?? null,
+            error: null,
+          })
+        }
+      />
+    );
+  }
+
+  return (
+    <FreelancerWorkspace user={authState.user} onSignOut={handleSignOut} />
+  );
+}
+
+function FreelancerWorkspace({ user = null, onSignOut }) {
+  const [healthStatus, setHealthStatus] = useState("checking");
+  const [activeView, setActiveView] = useState("dashboard");
+  const [workspaceTab, setWorkspaceTab] = useState("report");
 
   const [dashboard, setDashboard] = useState(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
@@ -96,10 +185,10 @@ function FreelancerWorkspace() {
     let mounted = true;
     checkHealth()
       .then(() => {
-        if (mounted) setHealthStatus('online');
+        if (mounted) setHealthStatus("online");
       })
       .catch(() => {
-        if (mounted) setHealthStatus('offline');
+        if (mounted) setHealthStatus("offline");
       });
     loadDashboard();
     return () => {
@@ -120,7 +209,7 @@ function FreelancerWorkspace() {
         resolveDisplayedInterviewUrl({
           savedUrl: getSavedInterviewUrlForBrief(briefId),
           session: data.session,
-        })
+        }),
       );
     } catch (err) {
       if (err.status === 404) {
@@ -134,7 +223,7 @@ function FreelancerWorkspace() {
     }
   };
 
-  const handleOpenBriefById = async (id, initialTab = 'report') => {
+  const handleOpenBriefById = async (id, initialTab = "report") => {
     setHistoryError(null);
     setOpenBriefError(null);
     try {
@@ -144,7 +233,7 @@ function FreelancerWorkspace() {
       setSaveStatus(null);
       setSaveError(null);
       setReportError(null);
-      setActiveView('workspace');
+      setActiveView("workspace");
       setWorkspaceTab(initialTab);
       setHistoryOpen(false);
       await loadInterviewForBrief(id);
@@ -169,8 +258,8 @@ function FreelancerWorkspace() {
     try {
       const created = await analyzeRequest(payload);
       setActiveBrief(created);
-      setActiveView('workspace');
-      setWorkspaceTab('report');
+      setActiveView("workspace");
+      setWorkspaceTab("report");
       loadDashboard();
     } catch (err) {
       setAnalyzeError(err.message);
@@ -252,7 +341,7 @@ function FreelancerWorkspace() {
     try {
       const updated = await patchBrief(activeBrief.id, updates);
       setActiveBrief(updated);
-      setSaveStatus('saved');
+      setSaveStatus("saved");
       loadDashboard();
     } catch (err) {
       if (err.status === 409) {
@@ -319,38 +408,41 @@ function FreelancerWorkspace() {
   return (
     <AppShell
       healthStatus={healthStatus}
+      user={user}
+      onSignOut={onSignOut}
       activeView={activeView}
       hasActiveBrief={Boolean(activeBrief)}
       onSelectDashboard={() => {
-        setActiveView('dashboard');
+        setActiveView("dashboard");
         setOpenBriefError(null);
         loadDashboard();
       }}
       onSelectNew={() => {
-        setActiveView('intake');
+        setActiveView("intake");
         setOpenBriefError(null);
       }}
-      onSelectWorkspace={() => setActiveView('workspace')}
+      onSelectWorkspace={() => setActiveView("workspace")}
       onToggleHistory={handleOpenHistory}
     >
       {versionConflict && (
         <div
           role="alert"
-          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-5 py-3.5 text-xs text-amber-200"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/30 bg-warning-soft px-5 py-3.5 text-xs text-warning"
         >
           <div>
             <p className="font-semibold">Version conflict (HTTP 409)</p>
-            <p className="mt-0.5 text-amber-200/80">
-              This brief was updated elsewhere. Reload the latest version before saving to avoid overwriting newer changes.
+            <p className="mt-0.5 text-warning/80">
+              This brief was updated elsewhere. Reload the latest version before
+              saving to avoid overwriting newer changes.
             </p>
           </div>
           <button
             type="button"
             onClick={handleReloadActiveBrief}
             disabled={isReloading || !activeBrief}
-            className="rounded-xl border border-amber-300/40 bg-white/10 px-3.5 py-2 text-xs font-medium text-amber-100 hover:bg-white/15 disabled:opacity-50"
+            className="btn-secondary"
           >
-            {isReloading ? 'Reloading...' : 'Reload Latest Brief'}
+            {isReloading ? "Reloading..." : "Reload Latest Brief"}
           </button>
         </div>
       )}
@@ -358,32 +450,32 @@ function FreelancerWorkspace() {
       {openBriefError && (
         <div
           role="alert"
-          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/30 bg-rose-400/10 px-5 py-3.5 text-xs text-rose-200"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger/30 bg-danger-soft px-5 py-3.5 text-xs text-danger"
         >
           <p>{openBriefError}</p>
           <button
             type="button"
             onClick={() => setOpenBriefError(null)}
-            className="rounded-lg border border-rose-300/30 bg-white/5 px-3 py-1.5 font-medium text-rose-100 hover:bg-white/10"
+            className="btn-secondary"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      {activeView === 'dashboard' && (
+      {activeView === "dashboard" && (
         <DashboardView
           dashboard={dashboard}
           isLoading={dashboardLoading}
           error={dashboardError}
           onRefresh={loadDashboard}
-          onNewProject={() => setActiveView('intake')}
-          onOpenProject={(id) => handleOpenBriefById(id, 'report')}
+          onNewProject={() => setActiveView("intake")}
+          onOpenProject={(id) => handleOpenBriefById(id, "report")}
           onUpdateOutcome={handleUpdateDashboardOutcome}
         />
       )}
 
-      {activeView === 'intake' && (
+      {activeView === "intake" && (
         <div className="space-y-6">
           <IntakeWorkspace
             onAnalyze={handleAnalyze}
@@ -393,36 +485,36 @@ function FreelancerWorkspace() {
         </div>
       )}
 
-      {activeView === 'workspace' && activeBrief && (
+      {activeView === "workspace" && activeBrief && (
         <div className="space-y-6">
           {/* Workspace Sub-Navigation */}
-          <div className="glass-panel flex flex-wrap items-center justify-between gap-4 p-4">
-            <div>
-              <span className="section-label">
-                {activeBrief.clientLabel || 'Active Project Brief'}
+          <div className="card flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <span className="eyebrow">
+                {activeBrief.clientLabel || "Active project brief"}
               </span>
-              <h2 className="mt-0.5 text-lg font-semibold text-slate-100">
+              <h2 className="mt-1 truncate font-serif text-lg text-ink">
                 {activeBrief.editableBrief?.title}
               </h2>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="tablist"
+              aria-label="Brief workspace sections"
+            >
               {[
-                { key: 'report', label: 'Final Requirements Report' },
-                { key: 'interview', label: 'Client Interview & Transcript' },
-                { key: 'evidence', label: 'Source Evidence' },
-                { key: 'brief', label: 'Editable Brief & Checklist' },
+                { key: "report", label: "Final Requirements Report" },
+                { key: "interview", label: "Client Interview & Transcript" },
+                { key: "evidence", label: "Source Evidence" },
+                { key: "brief", label: "Editable Brief & Checklist" },
               ].map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
                   onClick={() => setWorkspaceTab(tab.key)}
-                  aria-current={workspaceTab === tab.key ? 'page' : undefined}
-                  className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition ${
-                    workspaceTab === tab.key
-                      ? 'glow-active'
-                      : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/20 hover:bg-white/[0.06] hover:text-slate-200'
-                  }`}
+                  aria-current={workspaceTab === tab.key ? "page" : undefined}
+                  className={`tab ${workspaceTab === tab.key ? "tab-active" : ""}`}
                 >
                   {tab.label}
                 </button>
@@ -430,7 +522,7 @@ function FreelancerWorkspace() {
             </div>
           </div>
 
-          {workspaceTab === 'report' && (
+          {workspaceTab === "report" && (
             <FinalRequirementsReport
               brief={activeBrief}
               session={interviewSession}
@@ -443,13 +535,13 @@ function FreelancerWorkspace() {
               }
               onApproveSuggestion={handleApproveSuggestion}
               onRejectSuggestion={handleRejectSuggestion}
-              onOpenTranscript={() => setWorkspaceTab('interview')}
-              onOpenEditor={() => setWorkspaceTab('brief')}
+              onOpenTranscript={() => setWorkspaceTab("interview")}
+              onOpenEditor={() => setWorkspaceTab("brief")}
               error={reportError}
             />
           )}
 
-          {workspaceTab === 'interview' && (
+          {workspaceTab === "interview" && (
             <InterviewPanel
               brief={activeBrief}
               session={interviewSession}
@@ -461,11 +553,11 @@ function FreelancerWorkspace() {
               notice={interviewNotice}
               onCreateOrRegenerate={handleCreateOrRegenerateInterview}
               onRefresh={() => loadInterviewForBrief(activeBrief.id)}
-              onOpenReport={() => setWorkspaceTab('report')}
+              onOpenReport={() => setWorkspaceTab("report")}
             />
           )}
 
-          {workspaceTab === 'evidence' && (
+          {workspaceTab === "evidence" && (
             <EvidenceAndFindings
               originalRequest={activeBrief.originalRequest}
               intakeContext={activeBrief.intakeContext}
@@ -473,14 +565,14 @@ function FreelancerWorkspace() {
             />
           )}
 
-          {workspaceTab === 'brief' && (
+          {workspaceTab === "brief" && (
             <EditableBriefPanel
               brief={activeBrief}
               onSaveBrief={handleSaveBrief}
               isSaving={isSavingBrief}
               saveStatus={saveStatus}
               error={saveError}
-              onOpenReport={() => setWorkspaceTab('report')}
+              onOpenReport={() => setWorkspaceTab("report")}
             />
           )}
         </div>
@@ -492,7 +584,7 @@ function FreelancerWorkspace() {
         briefs={historyBriefs}
         isLoading={historyLoading}
         error={historyError}
-        onSelectBrief={(id) => handleOpenBriefById(id, 'report')}
+        onSelectBrief={(id) => handleOpenBriefById(id, "report")}
         activeBriefId={activeBrief?.id}
       />
     </AppShell>

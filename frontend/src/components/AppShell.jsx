@@ -1,11 +1,18 @@
-import { useRef, useState } from 'react';
-import { useDialogFocus } from '../hooks/useDialogFocus.js';
+import { useRef, useState } from "react";
+import { useDialogFocus } from "../hooks/useDialogFocus.js";
 
 function NavIcon({ kind }) {
-  const cls = 'h-4 w-4 shrink-0';
-  if (kind === 'dashboard') {
+  const cls = "h-4 w-4 shrink-0";
+  if (kind === "dashboard") {
     return (
-      <svg className={cls} fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor">
+      <svg
+        className={cls}
+        fill="none"
+        viewBox="0 0 24 24"
+        strokeWidth={1.6}
+        stroke="currentColor"
+        aria-hidden="true"
+      >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -14,9 +21,16 @@ function NavIcon({ kind }) {
       </svg>
     );
   }
-  if (kind === 'intake') {
+  if (kind === "intake") {
     return (
-      <svg className={cls} fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor">
+      <svg
+        className={cls}
+        fill="none"
+        viewBox="0 0 24 24"
+        strokeWidth={1.6}
+        stroke="currentColor"
+        aria-hidden="true"
+      >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -25,9 +39,16 @@ function NavIcon({ kind }) {
       </svg>
     );
   }
-  if (kind === 'workspace') {
+  if (kind === "workspace") {
     return (
-      <svg className={cls} fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor">
+      <svg
+        className={cls}
+        fill="none"
+        viewBox="0 0 24 24"
+        strokeWidth={1.6}
+        stroke="currentColor"
+        aria-hidden="true"
+      >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -37,7 +58,14 @@ function NavIcon({ kind }) {
     );
   }
   return (
-    <svg className={cls} fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor">
+    <svg
+      className={cls}
+      fill="none"
+      viewBox="0 0 24 24"
+      strokeWidth={1.6}
+      stroke="currentColor"
+      aria-hidden="true"
+    >
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -47,8 +75,35 @@ function NavIcon({ kind }) {
   );
 }
 
+function BrandMark({ compact = false }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <div
+        className={`flex items-center justify-center rounded-md bg-brand font-serif font-semibold text-white ${
+          compact ? "h-8 w-8 text-[11px]" : "h-9 w-9 text-xs"
+        }`}
+        aria-hidden="true"
+      >
+        BR
+      </div>
+      <div className="min-w-0">
+        <p className="truncate text-[15px] font-semibold tracking-tight text-ink">
+          BriefReady
+        </p>
+        {!compact && (
+          <p className="text-[10px] uppercase tracking-[0.16em] text-muted">
+            Requirements
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function AppShell({
   healthStatus,
+  user = null,
+  onSignOut,
   activeView,
   onSelectDashboard,
   onSelectNew,
@@ -69,35 +124,35 @@ export default function AppShell({
   });
 
   const statusDotClass =
-    healthStatus === 'online'
-      ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]'
-      : healthStatus === 'offline'
-        ? 'bg-rose-400'
-        : 'bg-slate-400 animate-pulse';
+    healthStatus === "online"
+      ? "bg-success"
+      : healthStatus === "offline"
+        ? "bg-danger"
+        : "bg-muted animate-pulse";
 
   const statusLabel =
-    healthStatus === 'online'
-      ? 'API Connected'
-      : healthStatus === 'offline'
-        ? 'API Offline'
-        : 'Checking API';
+    healthStatus === "online"
+      ? "API connected"
+      : healthStatus === "offline"
+        ? "API offline"
+        : "Checking API";
 
   const navItems = [
     {
-      key: 'dashboard',
-      label: 'Dashboard',
-      section: 'Analytics',
-      active: activeView === 'dashboard',
+      key: "dashboard",
+      label: "Dashboard",
+      section: "Workspace",
+      active: activeView === "dashboard",
       onClick: () => {
         setMobileMenuOpen(false);
         onSelectDashboard();
       },
     },
     {
-      key: 'intake',
-      label: 'New Request',
-      section: 'Analytics',
-      active: activeView === 'intake',
+      key: "intake",
+      label: "New request",
+      section: "Workspace",
+      active: activeView === "intake",
       onClick: () => {
         setMobileMenuOpen(false);
         onSelectNew();
@@ -106,10 +161,10 @@ export default function AppShell({
     ...(hasActiveBrief
       ? [
           {
-            key: 'workspace',
-            label: 'Active Brief',
-            section: 'Engagement',
-            active: activeView === 'workspace',
+            key: "workspace",
+            label: "Active brief",
+            section: "Engagement",
+            active: activeView === "workspace",
             onClick: () => {
               setMobileMenuOpen(false);
               onSelectWorkspace();
@@ -118,9 +173,9 @@ export default function AppShell({
         ]
       : []),
     {
-      key: 'history',
-      label: 'History',
-      section: 'Engagement',
+      key: "history",
+      label: "History",
+      section: "Engagement",
       active: false,
       onClick: () => {
         setMobileMenuOpen(false);
@@ -130,40 +185,22 @@ export default function AppShell({
   ];
 
   const renderSidebarContent = () => {
-    const sections = ['Analytics', 'Engagement'];
+    const sections = ["Workspace", "Engagement"];
     return (
-      <div className="flex h-full flex-col gap-6">
-        <div className="flex items-center gap-3 px-2">
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-indigo-500 to-sky-500 shadow-lg shadow-violet-500/30">
-            <svg
-              className="h-5 w-5 text-white"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.8}
-              aria-hidden="true"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M4 12h10M4 17h13" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="m16 15 4 4-4 2" />
-            </svg>
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold tracking-tight text-white">
-              BriefReady <span className="text-violet-300">AI</span>
-            </p>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-slate-500">
-              Requirements engine
-            </p>
-          </div>
+      <div className="flex min-h-full flex-col gap-6">
+        <div className="px-1">
+          <BrandMark />
         </div>
 
-        <nav aria-label="Workspace navigation" className="flex-1 space-y-5">
+        <nav aria-label="Workspace navigation" className="flex-1 space-y-6">
           {sections.map((section) => {
-            const sectionItems = navItems.filter((item) => item.section === section);
+            const sectionItems = navItems.filter(
+              (item) => item.section === section,
+            );
             if (sectionItems.length === 0) return null;
             return (
               <div key={section} className="space-y-1">
-                <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
                   {section}
                 </p>
                 {sectionItems.map((item) => (
@@ -171,12 +208,8 @@ export default function AppShell({
                     key={item.key}
                     type="button"
                     onClick={item.onClick}
-                    aria-current={item.active ? 'page' : undefined}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition ${
-                      item.active
-                        ? 'glow-active shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                        : 'text-slate-400 hover:bg-white/[0.05] hover:text-slate-100'
-                    }`}
+                    aria-current={item.active ? "page" : undefined}
+                    className={`nav-item ${item.active ? "nav-item-active" : ""}`}
                   >
                     <NavIcon kind={item.key} />
                     <span className="truncate">{item.label}</span>
@@ -187,69 +220,72 @@ export default function AppShell({
           })}
         </nav>
 
-        <div className="space-y-3 border-t border-white/10 pt-4">
-          <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-            <span className={`h-2 w-2 shrink-0 rounded-full ${statusDotClass}`} />
+        <div className="space-y-3 border-t border-line pt-4">
+          <div className="flex items-center gap-2 px-2">
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDotClass}`}
+              aria-hidden="true"
+            />
+            <p className="truncate text-[11px] text-muted">{statusLabel}</p>
+          </div>
+
+          <div className="flex items-center gap-2.5 rounded-md border border-line bg-surface-muted px-2.5 py-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand">
+              {(user?.email?.[0] ?? "F").toUpperCase()}
+            </div>
             <div className="min-w-0">
-              <p className="truncate text-[11px] font-medium text-slate-300">{statusLabel}</p>
-              <p className="text-[10px] text-slate-500">Private workspace</p>
+              <p className="truncate text-[11px] font-medium text-ink">
+                {user?.email ?? "Freelancer account"}
+              </p>
+              <p className="text-[10px] text-muted">Private workspace</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-xl px-2 py-1">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400/80 to-orange-500/80 text-xs font-semibold text-slate-950">
-              F
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-slate-200">Freelancer Workspace</p>
-              <p className="text-[10px] text-slate-500">Local session</p>
-            </div>
-          </div>
+          {typeof onSignOut === "function" && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="btn-secondary w-full justify-start"
+            >
+              Sign out
+            </button>
+          )}
         </div>
       </div>
     );
   };
 
   return (
-    <div className="relative min-h-screen">
-      {/* Ambient background glow (reference direction) */}
-      <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden="true">
-        <div className="absolute -left-32 -top-40 h-[36rem] w-[36rem] rounded-full bg-violet-600/10 blur-3xl" />
-        <div className="absolute right-0 top-0 h-[30rem] w-[30rem] rounded-full bg-sky-500/10 blur-3xl" />
-        <div className="absolute bottom-0 left-1/3 h-[26rem] w-[26rem] rounded-full bg-indigo-600/10 blur-3xl" />
-      </div>
-
-      {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/[0.07] bg-[#060d18]/80 px-4 py-6 backdrop-blur-2xl lg:flex">
+    <div className="min-h-screen bg-paper">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface px-4 py-6 lg:flex">
         {renderSidebarContent()}
       </aside>
 
-      {/* Mobile Top Bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#060d18]/85 px-4 py-3 backdrop-blur-xl lg:hidden">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-sky-500 text-[11px] font-bold text-white">
-            BR
-          </div>
-          <span className="text-sm font-semibold text-white">
-            BriefReady <span className="text-violet-300">AI</span>
-          </span>
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 lg:hidden">
+        <BrandMark compact />
+        <div className="flex items-center gap-2">
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${statusDotClass}`}
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Open side menu"
+            aria-expanded={mobileMenuOpen}
+            className="btn-secondary"
+          >
+            Menu
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(true)}
-          aria-label="Open side menu"
-          aria-expanded={mobileMenuOpen}
-          className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10"
-        >
-          Menu
-        </button>
       </header>
 
-      {/* Mobile Slide-Over Side Menu */}
+      {/* Mobile slide-over menu */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 flex bg-slate-950/70 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-50 flex bg-ink/40 lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
@@ -259,27 +295,28 @@ export default function AppShell({
             aria-label="Workspace navigation"
             tabIndex={-1}
             onClick={(event) => event.stopPropagation()}
-            className="relative h-full w-72 overflow-y-auto border-r border-white/10 bg-[#060d18] p-4 shadow-2xl outline-none"
+            className="flex h-full w-72 flex-col overflow-hidden border-r border-line bg-surface p-4 outline-none"
           >
-            <div className="mb-3 flex justify-end">
+            <div className="mb-3 flex shrink-0 justify-end">
               <button
                 ref={mobileCloseRef}
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close side menu"
-                className="rounded-xl border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300"
+                className="btn-secondary"
               >
                 Close
               </button>
             </div>
-            {renderSidebarContent()}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {renderSidebarContent()}
+            </div>
           </aside>
         </div>
       )}
 
-      {/* Main Content */}
       <main className="min-w-0 px-4 py-6 sm:px-6 lg:ml-64 lg:px-8 lg:py-8">
-        <div className="mx-auto max-w-7xl">{children}</div>
+        <div className="mx-auto max-w-6xl">{children}</div>
       </main>
     </div>
   );

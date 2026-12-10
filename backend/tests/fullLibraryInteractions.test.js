@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { createTestAuthService } from './helpers/testAuth.js';
 import { loadFullKnowledgeLibrary } from '../src/training/knowledgeRetriever.js';
 
 function build90LessonsFixture() {
@@ -254,7 +255,7 @@ test('Full Knowledge Library (90 lessons): fail-safe checks, developer/client st
     },
   });
 
-  const app = createApp({
+  const app = createApp({ authService: createTestAuthService(),
     repository,
     knowledgeRepository,
     geminiClientProvider: geminiProvider,
@@ -271,7 +272,7 @@ test('Full Knowledge Library (90 lessons): fail-safe checks, developer/client st
   await new Promise((r) => server.once('listening', r));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const wsToken = crypto.randomUUID();
-  const headers = { 'Content-Type': 'application/json', 'X-Workspace-Token': wsToken };
+  const headers = { 'Content-Type': 'application/json', authorization: `Bearer test-${wsToken}` };
 
   try {
     // Developer start

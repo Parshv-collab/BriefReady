@@ -15,13 +15,14 @@ import {
   validateAndMergeClarificationResult,
   validateClarificationAnswers,
 } from '../validators/clarificationValidator.js';
-import { requireWorkspaceToken } from '../utils/workspaceToken.js';
+import { createRequireAuth } from '../auth/requireAuth.js';
 import { computeDashboardMetrics } from '../utils/dashboardMetrics.js';
 import { runDeveloperAnalysisWithGemini } from '../services/geminiInteractions.js';
 import { SYSTEM_PROMPT } from '../services/nvidiaNim.js';
 
 export function createBriefsRouter({
   repository,
+  authService = null,
   analyzeWithAI,
   processClarificationsWithAI,
   knowledgeRepository = null,
@@ -41,7 +42,8 @@ export function createBriefsRouter({
     },
   });
 
-  router.use(requireWorkspaceToken);
+  // Every brief/workspace route requires a verified Supabase Auth session.
+  router.use(createRequireAuth({ authService }));
 
   // POST /api/analyze
   router.post('/analyze', analyzeLimiter, async (req, res, next) => {
@@ -100,7 +102,7 @@ export function createBriefsRouter({
           developerInteractionId,
           developerHistory,
         },
-        req.ownerTokenHash
+        req.ownerId
       );
       return res.status(201).json(saved);
     } catch (error) {
@@ -111,9 +113,7 @@ export function createBriefsRouter({
   // GET /api/dashboard (real workspace metrics, funnel, rejection insights, and pipeline)
   router.get('/dashboard', async (req, res, next) => {
     try {
-      const { briefs, sessions } = await repository.getDashboardRecords(
-        req.ownerTokenHash
-      );
+      const { briefs, sessions } = await repository.getDashboardRecords(req.ownerId);
       return res.status(200).json(computeDashboardMetrics(briefs, sessions));
     } catch (error) {
       return next(error);
@@ -123,7 +123,7 @@ export function createBriefsRouter({
   // GET /api/briefs (workspace-scoped summary list)
   router.get('/briefs', async (req, res, next) => {
     try {
-      const briefs = await repository.listBriefsByOwner(req.ownerTokenHash);
+      const briefs = await repository.listBriefsByOwner(req.ownerId);
       return res.status(200).json({ briefs });
     } catch (error) {
       return next(error);
@@ -141,7 +141,7 @@ export function createBriefsRouter({
         });
       }
 
-      const brief = await repository.getBriefById(idCheck.data, req.ownerTokenHash);
+      const brief = await repository.getBriefById(idCheck.data, req.ownerId);
       if (!brief) {
         return res.status(404).json({
           error: 'BRIEF_NOT_FOUND',
@@ -175,7 +175,7 @@ export function createBriefsRouter({
         });
       }
 
-      const existing = await repository.getBriefById(idCheck.data, req.ownerTokenHash);
+      const existing = await repository.getBriefById(idCheck.data, req.ownerId);
       if (!existing) {
         return res.status(404).json({
           error: 'BRIEF_NOT_FOUND',
@@ -288,7 +288,7 @@ export function createBriefsRouter({
 
       const result = await repository.updateEditableBrief(
         idCheck.data,
-        req.ownerTokenHash,
+        req.ownerId,
         expectedVersion,
         {
           editableBrief: nextEditableBrief,
@@ -333,7 +333,7 @@ export function createBriefsRouter({
         });
       }
 
-      const existing = await repository.getBriefById(idCheck.data, req.ownerTokenHash);
+      const existing = await repository.getBriefById(idCheck.data, req.ownerId);
       if (!existing) {
         return res.status(404).json({
           error: 'BRIEF_NOT_FOUND',
@@ -376,7 +376,7 @@ export function createBriefsRouter({
 
       const result = await repository.saveClarificationUpdate(
         idCheck.data,
-        req.ownerTokenHash,
+        req.ownerId,
         expectedVersion,
         mergedUpdate
       );

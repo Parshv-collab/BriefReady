@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { createTestAuthService } from './helpers/testAuth.js';
 
 function make90Lessons() {
   return Array.from({ length: 90 }, (_, i) => ({
@@ -156,7 +157,7 @@ test('Fix 1: useGeminiInteractions=true routes Question 1 through Gemini with al
     },
   });
 
-  const app = createApp({
+  const app = createApp({ authService: createTestAuthService(),
     repository,
     knowledgeRepository,
     geminiClientProvider: geminiProvider,
@@ -171,7 +172,7 @@ test('Fix 1: useGeminiInteractions=true routes Question 1 through Gemini with al
   await new Promise((r) => server.once('listening', r));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const ws = crypto.randomUUID();
-  const headers = { 'Content-Type': 'application/json', 'X-Workspace-Token': ws };
+  const headers = { 'Content-Type': 'application/json', authorization: `Bearer test-${ws}` };
 
   try {
     const aRes = await fetch(`${baseUrl}/api/analyze`, {
@@ -229,7 +230,7 @@ test('Fix 1 Fallback: useGeminiInteractions=false preserves NVIDIA NIM fallback 
   const repository = makeRepo();
   let nimCalled = false;
 
-  const app = createApp({
+  const app = createApp({ authService: createTestAuthService(),
     repository,
     useGeminiInteractions: false,
     analyzeWithAI: async () =>
@@ -262,7 +263,7 @@ test('Fix 1 Fallback: useGeminiInteractions=false preserves NVIDIA NIM fallback 
   await new Promise((r) => server.once('listening', r));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const ws = crypto.randomUUID();
-  const headers = { 'Content-Type': 'application/json', 'X-Workspace-Token': ws };
+  const headers = { 'Content-Type': 'application/json', authorization: `Bearer test-${ws}` };
 
   try {
     const aRes = await fetch(`${baseUrl}/api/analyze`, {

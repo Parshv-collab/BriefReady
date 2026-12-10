@@ -1,7 +1,7 @@
 # Data Model
 
 This document describes the database schema of the delivered BriefReady application. It is derived from the
-SQL migrations in `backend/supabase/migrations/` (001–006) and from the repository code in
+SQL migrations in `backend/supabase/migrations/` (001–007) and from the repository code in
 `backend/src/db/supabase.js`. It does not connect to any database and does not modify anything.
 
 **Verification note:** table/column definitions below are taken from the migration files. JSONB column
@@ -12,11 +12,17 @@ a shape could not be confirmed against a migration or schema, it is marked **inf
 
 ```mermaid
 erDiagram
+    auth_users ||--o{ briefs : "owns"
     briefs ||--o{ interview_sessions : "has"
     interview_sessions }o--|| briefs : "belongs to"
 
+    auth_users {
+        uuid id PK
+        text email
+    }
     briefs {
         uuid id PK
+        uuid owner_user_id FK
         text owner_token_hash
         text client_label
         text original_request
@@ -68,21 +74,27 @@ Relationships implemented by the schema and code:
 
 - One brief has zero or more interview sessions (one-to-many; sessions reference `briefs(id)` with
   `ON DELETE CASCADE`).
+- Freelancer ownership is a foreign key: `briefs.owner_user_id → auth.users(id)` (`ON DELETE CASCADE`).
 - Each interview session is reachable only through its interview token (stored hashed).
-- Ownership scoping is not expressed as a foreign key; it is enforced in application queries by
-  `owner_token_hash` on `briefs`.
+- Ownership is enforced twice: application queries filter by the verified `owner_user_id`, and RLS
+  policies (`briefs_owner_select/insert/update/delete`, `interview_sessions_owner_*`) restrict the
+  `authenticated` role to rows where `owner_user_id = auth.uid()` (sessions via their brief).
+- `owner_token_hash` is legacy: legacy anonymous rows keep their hash but no longer authenticate
+  anyone, and no new token is ever issued.
 
 ## 2. Tables
 
 ### 2.1 `public.briefs`
 
 Created by `001_create_briefs.sql`, extended by `002_add_version_column.sql`,
-`004_add_project_outcomes.sql` and `006_add_gemini_interactions.sql`.
+`004_add_project_outcomes.sql`, `006_add_gemini_interactions.sql` and
+`007_add_auth_ownership_and_rls.sql`.
 
 | Column | Type | Constraints / defaults | Notes |
 | --- | --- | --- | --- |
 | `id` | UUID | PRIMARY KEY | Backend-generated UUID. |
-| `owner_token_hash` | TEXT | NOT NULL | SHA-256 hash of the workspace token; scopes all queries. Never exposed in API responses. |
+| `owner_user_id` | UUID | nullable for legacy rows, FK `auth.users(id)` ON DELETE CASCADE | Owner of the brief. Set from the verified access token only; never from request input. |
+| `owner_token_hash` | TEXT | nullable (legacy) | Pre-account workspace token hash. Retained for auditability; no longer authenticates anyone. |
 | `client_label` | TEXT | nullable | Optional client label chosen by the freelancer. |
 | `original_request` | TEXT | NOT NULL | The verbatim original request message (immutable after creation). |
 | `intake_context` | JSONB | NOT NULL | Contextual intake fields (projectType, budget, deadline, targetAudience, mainObjective, existingMaterials, additionalNotes). |
@@ -104,8 +116,13 @@ Created by `001_create_briefs.sql`, extended by `002_add_version_column.sql`,
 | `created_at` | TIMESTAMPTZ | NOT NULL, default NOW() | |
 | `updated_at` | TIMESTAMPTZ | NOT NULL, default NOW() | |
 
-Indexes: `idx_briefs_owner_created` on `(owner_token_hash, created_at DESC)`.
-RLS is enabled on this table; access is via the service role key only.
+Indexes: `idx_briefs_owner_created` on `(owner_token_hash, created_at DESC)` (legacy) and
+`idx_briefs_owner_user_created` on `(owner_user_id, created_at DESC)`.
+
+RLS is enabled. The backend uses the service role key (bypasses RLS) and filters by `owner_user_id`;
+the `authenticated` role is limited to its own rows by policy, and `anon` has no access at all.
+A trigger (`trg_briefs_owner_immutable`) makes `owner_user_id` immutable, so ownership cannot be
+transferred by an update.
 
 ### 2.2 `public.interview_sessions`
 

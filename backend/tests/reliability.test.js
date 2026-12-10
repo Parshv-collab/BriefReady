@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { createTestAuthService } from './helpers/testAuth.js';
 import { analyzeProjectRequest } from '../src/services/nvidiaNim.js';
 
 function createConcurrentInMemoryRepository({ failNextClarificationSave = false } = {}) {
@@ -135,7 +136,7 @@ function stubInitialAi() {
 }
 
 async function startServer({ repository, processClarificationsWithAI }) {
-  const app = createApp({
+  const app = createApp({ authService: createTestAuthService(),
     repository,
     analyzeWithAI: async () => stubInitialAi(),
     processClarificationsWithAI,
@@ -153,7 +154,7 @@ async function startServer({ repository, processClarificationsWithAI }) {
 async function seedBrief(baseUrl, owner) {
   const res = await fetch(`${baseUrl}/api/analyze`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+    headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
     body: JSON.stringify({ originalRequest: sampleRequest, clientLabel: 'Keep Me Label' }),
   });
   assert.equal(res.status, 201);
@@ -200,12 +201,12 @@ test('Two simultaneous clarification submissions: one succeeds (200) and one ret
     const [res1, res2] = await Promise.all([
       fetch(`${srv.baseUrl}/api/briefs/${brief.id}/clarifications`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+        headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
         body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Email alerts' }] }),
       }),
       fetch(`${srv.baseUrl}/api/briefs/${brief.id}/clarifications`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+        headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
         body: JSON.stringify({ answers: [{ questionId: 'q2', answer: 'PostgreSQL DB' }] }),
       }),
     ]);
@@ -214,7 +215,7 @@ test('Two simultaneous clarification submissions: one succeeds (200) and one ret
     assert.deepEqual(statuses, [200, 409]);
 
     const latestRes = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}`, {
-      headers: { 'x-workspace-token': owner },
+      headers: { authorization: `Bearer test-${owner}` },
     });
     const latest = await latestRes.json();
     assert.equal(latest.version, 2);
@@ -257,7 +258,7 @@ test('PATCH racing with an in-flight clarification submission returns 409 for th
     // Start clarification request (pauses inside AI call)
     const clarificationPromise = fetch(`${srv.baseUrl}/api/briefs/${brief.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Email' }] }),
     });
 
@@ -266,7 +267,7 @@ test('PATCH racing with an in-flight clarification submission returns 409 for th
     // Concurrent PATCH completes while AI is in flight
     const patchRes = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}`, {
       method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ title: 'Manually Edited Title', expectedVersion: 1 }),
     });
     assert.equal(patchRes.status, 200);
@@ -282,7 +283,7 @@ test('PATCH racing with an in-flight clarification submission returns 409 for th
     // Manual edit remains intact
     const latest = await (
       await fetch(`${srv.baseUrl}/api/briefs/${brief.id}`, {
-        headers: { 'x-workspace-token': owner },
+        headers: { authorization: `Bearer test-${owner}` },
       })
     ).json();
     assert.equal(latest.editableBrief.title, 'Manually Edited Title');
@@ -303,14 +304,14 @@ test('Stale expectedVersion on PATCH returns 409 CONFLICT', async () => {
     const brief = await seedBrief(srv.baseUrl, owner);
     const first = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}`, {
       method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ title: 'V2 Title', expectedVersion: 1 }),
     });
     assert.equal(first.status, 200);
 
     const stale = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}`, {
       method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ title: 'Stale Title', expectedVersion: 1 }),
     });
     assert.equal(stale.status, 409);
@@ -320,7 +321,7 @@ test('Stale expectedVersion on PATCH returns 409 CONFLICT', async () => {
       `${srv.baseUrl}/api/briefs/${brief.id}/clarifications`,
       {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+        headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
         body: JSON.stringify({
           expectedVersion: 1,
           answers: [{ questionId: 'q1', answer: 'Email alerts' }],
@@ -377,7 +378,7 @@ test('Preserves manual title, summary, deliverable notes, and completionStatus a
 
     const patchRes = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}`, {
       method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({
         title: 'My Custom Title',
         summary: 'My Custom Summary',
@@ -388,7 +389,7 @@ test('Preserves manual title, summary, deliverable notes, and completionStatus a
 
     const clarRes = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Email alerts' }] }),
     });
     assert.equal(clarRes.status, 200);
@@ -453,7 +454,7 @@ test('Rejects duplicate deliverables across clarification rounds (502 AI_DUPLICA
     const brief = await seedBrief(srv.baseUrl, owner);
     const res = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Email alerts' }] }),
     });
     assert.equal(res.status, 502);
@@ -488,7 +489,7 @@ test('Handles DB persistence failure after successful AI call and sanitizes 500 
     const brief = await seedBrief(srv.baseUrl, owner);
     const res = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/clarifications`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ answers: [{ questionId: 'q1', answer: 'Email alerts' }] }),
     });
     assert.equal(res.status, 500);

@@ -1,5 +1,5 @@
-import { useId, useRef } from 'react';
-import { useDialogFocus } from '../hooks/useDialogFocus.js';
+import { useId, useRef } from "react";
+import { useDialogFocus } from "../hooks/useDialogFocus.js";
 
 /**
  * Shared confirmation dialog (U-04, U-05, U-08, U-09): dialog semantics,
@@ -10,9 +10,9 @@ export default function ConfirmDialog({
   title,
   description,
   detail,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
-  tone = 'default',
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  tone = "default",
   isBusy = false,
   onConfirm,
   onCancel,
@@ -32,13 +32,13 @@ export default function ConfirmDialog({
   if (!isOpen) return null;
 
   const confirmClass =
-    tone === 'danger'
-      ? 'bg-rose-500/90 text-white hover:bg-rose-500'
-      : 'bg-violet-500 text-white hover:bg-violet-400';
+    tone === "danger"
+      ? "bg-danger text-ink hover:bg-danger/90"
+      : "bg-brand text-white hover:bg-brand-strong";
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-4 "
       onClick={() => !isBusy && onCancel?.()}
     >
       <div
@@ -49,13 +49,13 @@ export default function ConfirmDialog({
         aria-describedby={descriptionId}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        className="glass-panel w-full max-w-lg space-y-4 p-6 outline-none"
+        className="card w-full max-w-lg space-y-4 p-6 outline-none"
       >
         <div className="space-y-1.5">
-          <h2 id={titleId} className="text-lg font-semibold text-slate-100">
+          <h2 id={titleId} className="text-lg font-semibold text-ink">
             {title}
           </h2>
-          <p id={descriptionId} className="text-sm leading-relaxed text-slate-400">
+          <p id={descriptionId} className="text-sm leading-relaxed text-muted">
             {description}
           </p>
         </div>
@@ -67,7 +67,7 @@ export default function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={isBusy}
-            className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-white/10 disabled:opacity-50"
+            className="rounded-md border border-line bg-surface-muted px-4 py-2 text-xs font-medium text-ink-2 hover:bg-surface-sunken disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -76,9 +76,9 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={isBusy}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold shadow-lg transition disabled:opacity-50 ${confirmClass}`}
+            className={`rounded-md px-4 py-2 text-xs font-semibold shadow-lg transition disabled:opacity-50 ${confirmClass}`}
           >
-            {isBusy ? 'Working...' : confirmLabel}
+            {isBusy ? "Working..." : confirmLabel}
           </button>
         </div>
       </div>

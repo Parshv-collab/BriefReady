@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { createTestAuthService } from './helpers/testAuth.js';
 import { analyzeProjectRequest } from '../src/services/nvidiaNim.js';
 
 function createInMemoryRepository() {
@@ -104,7 +105,7 @@ function stubAiResponse() {
 
 async function startTestServer(analyzeWithAI = async () => stubAiResponse()) {
   const repository = createInMemoryRepository();
-  const app = createApp({ repository, analyzeWithAI });
+  const app = createApp({ authService: createTestAuthService(), repository, analyzeWithAI });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, () => resolve(s));
   });
@@ -127,16 +128,23 @@ test('GET /api/health returns 200 ok', async () => {
   }
 });
 
-test('Rejects missing or invalid X-Workspace-Token with 401', async () => {
+test('Rejects missing, malformed, and non-verifiable sessions with 401', async () => {
   const srv = await startTestServer();
   try {
     const resMissing = await fetch(`${srv.baseUrl}/api/briefs`);
     assert.equal(resMissing.status, 401);
+    assert.equal((await resMissing.json()).error, 'AUTH_REQUIRED');
 
-    const resInvalid = await fetch(`${srv.baseUrl}/api/briefs`, {
-      headers: { 'x-workspace-token': 'not-a-uuid' },
+    const resMalformed = await fetch(`${srv.baseUrl}/api/briefs`, {
+      headers: { authorization: 'Bearer' },
     });
-    assert.equal(resInvalid.status, 401);
+    assert.equal(resMalformed.status, 401);
+
+    const resUnverifiable = await fetch(`${srv.baseUrl}/api/briefs`, {
+      headers: { authorization: 'Bearer not-a-valid-session' },
+    });
+    assert.equal(resUnverifiable.status, 401);
+    assert.equal((await resUnverifiable.json()).error, 'INVALID_SESSION');
   } finally {
     await srv.close();
   }
@@ -153,7 +161,7 @@ test('POST /api/analyze, GET /api/briefs/:id, PATCH /api/briefs/:id and ownershi
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-workspace-token': ownerA,
+        authorization: `Bearer test-${ownerA}`,
       },
       body: JSON.stringify({
         originalRequest: sampleRequest,
@@ -168,7 +176,7 @@ test('POST /api/analyze, GET /api/briefs/:id, PATCH /api/briefs/:id and ownershi
 
     // Owner A can list and fetch it
     const listA = await fetch(`${srv.baseUrl}/api/briefs`, {
-      headers: { 'x-workspace-token': ownerA },
+      headers: { authorization: `Bearer test-${ownerA}` },
     });
     assert.equal(listA.status, 200);
     const listABody = await listA.json();
@@ -176,13 +184,13 @@ test('POST /api/analyze, GET /api/briefs/:id, PATCH /api/briefs/:id and ownershi
 
     // Owner B cannot list or fetch Owner A's brief
     const listB = await fetch(`${srv.baseUrl}/api/briefs`, {
-      headers: { 'x-workspace-token': ownerB },
+      headers: { authorization: `Bearer test-${ownerB}` },
     });
     const listBBody = await listB.json();
     assert.equal(listBBody.briefs.length, 0);
 
     const fetchByB = await fetch(`${srv.baseUrl}/api/briefs/${created.id}`, {
-      headers: { 'x-workspace-token': ownerB },
+      headers: { authorization: `Bearer test-${ownerB}` },
     });
     assert.equal(fetchByB.status, 404);
 
@@ -191,7 +199,7 @@ test('POST /api/analyze, GET /api/briefs/:id, PATCH /api/briefs/:id and ownershi
       method: 'PATCH',
       headers: {
         'content-type': 'application/json',
-        'x-workspace-token': ownerA,
+        authorization: `Bearer test-${ownerA}`,
       },
       body: JSON.stringify({
         originalRequest: 'Attempted rewrite',
@@ -204,7 +212,7 @@ test('POST /api/analyze, GET /api/briefs/:id, PATCH /api/briefs/:id and ownershi
       method: 'PATCH',
       headers: {
         'content-type': 'application/json',
-        'x-workspace-token': ownerA,
+        authorization: `Bearer test-${ownerA}`,
       },
       body: JSON.stringify({
         title: 'Updated Warehouse Dashboard',
@@ -229,7 +237,7 @@ test('POST /api/analyze returns 502 on malformed AI JSON and 400 on invalid inpu
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-workspace-token': owner,
+        authorization: `Bearer test-${owner}`,
       },
       body: JSON.stringify({ originalRequest: 'too short' }),
     });
@@ -239,7 +247,7 @@ test('POST /api/analyze returns 502 on malformed AI JSON and 400 on invalid inpu
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-workspace-token': owner,
+        authorization: `Bearer test-${owner}`,
       },
       body: JSON.stringify({ originalRequest: sampleRequest }),
     });

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { createTestAuthService } from './helpers/testAuth.js';
 
 function createInterviewTestRepository() {
   const briefs = new Map();
@@ -160,7 +161,7 @@ async function startServer({
   startInterviewWithAI = async () => stubStartQuestion(),
   evaluateInterviewTurnWithAI,
 } = {}) {
-  const app = createApp({
+  const app = createApp({ authService: createTestAuthService(),
     repository,
     analyzeWithAI: async () => stubAnalyze(),
     processClarificationsWithAI: async () => '{}',
@@ -246,7 +247,7 @@ async function startServer({
 async function createSeedBrief(baseUrl, owner) {
   const res = await fetch(`${baseUrl}/api/analyze`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+    headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
     body: JSON.stringify({ originalRequest: sampleRequest }),
   });
   assert.equal(res.status, 201);
@@ -269,14 +270,14 @@ test('Full adaptive interview lifecycle: creation, vague follow-up, completion r
 
     const wrongOwner = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/interview`, {
       method: 'POST',
-      headers: { 'x-workspace-token': otherOwner },
+      headers: { authorization: `Bearer test-${otherOwner}` },
     });
     assert.equal(wrongOwner.status, 404);
 
     // Create interview link
     const createRes = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/interview`, {
       method: 'POST',
-      headers: { 'x-workspace-token': owner },
+      headers: { authorization: `Bearer test-${owner}` },
     });
     assert.equal(createRes.status, 201);
     const created = await createRes.json();
@@ -330,7 +331,7 @@ test('Full adaptive interview lifecycle: creation, vague follow-up, completion r
 
     // Freelancer monitors report
     const monitorRes = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/interview`, {
-      headers: { 'x-workspace-token': owner },
+      headers: { authorization: `Bearer test-${owner}` },
     });
     assert.equal(monitorRes.status, 200);
     const { session } = await monitorRes.json();
@@ -343,7 +344,7 @@ test('Full adaptive interview lifecycle: creation, vague follow-up, completion r
     // Freelancer can persist suggestion rejection
     const rejectRes = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/interview`, {
       method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'x-workspace-token': owner },
+      headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner}` },
       body: JSON.stringify({ rejectedKey: 'suggestion-title' }),
     });
     assert.equal(rejectRes.status, 200);
@@ -353,7 +354,7 @@ test('Full adaptive interview lifecycle: creation, vague follow-up, completion r
     // Freelancer's brief was NOT silently overwritten
     const briefAfter = await (
       await fetch(`${srv.baseUrl}/api/briefs/${brief.id}`, {
-        headers: { 'x-workspace-token': owner },
+        headers: { authorization: `Bearer test-${owner}` },
       })
     ).json();
     assert.equal(briefAfter.editableBrief.title, 'Clinic Patient Portal');
@@ -382,13 +383,13 @@ test('Enforces revoked (410), expired (410), and invalid (400/404) interview tok
     // Create link 1, then regenerate link 2 -> link 1 must be 410 INTERVIEW_REVOKED
     const res1 = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/interview`, {
       method: 'POST',
-      headers: { 'x-workspace-token': owner },
+      headers: { authorization: `Bearer test-${owner}` },
     });
     const link1Token = (await res1.json()).interviewUrl.replace('/interview/', '');
 
     const res2 = await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/interview`, {
       method: 'POST',
-      headers: { 'x-workspace-token': owner },
+      headers: { authorization: `Bearer test-${owner}` },
     });
     const link2 = await res2.json();
 
@@ -444,7 +445,7 @@ test('Idempotency prevents duplicate AI calls and concurrent requests trigger 40
     const created = await (
       await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/interview`, {
         method: 'POST',
-        headers: { 'x-workspace-token': owner },
+        headers: { authorization: `Bearer test-${owner}` },
       })
     ).json();
     const token = created.interviewUrl.replace('/interview/', '');
@@ -521,7 +522,7 @@ test('AI failure preserves previous session state and retry succeeds; turn limit
     const created = await (
       await fetch(`${srv.baseUrl}/api/briefs/${brief.id}/interview`, {
         method: 'POST',
-        headers: { 'x-workspace-token': owner },
+        headers: { authorization: `Bearer test-${owner}` },
       })
     ).json();
     const token = created.interviewUrl.replace('/interview/', '');

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
 const COMPLETION_LABELS = {
-  not_started: 'Not Started',
-  in_progress: 'In Progress',
-  completed: 'Completed',
+  not_started: "Not Started",
+  in_progress: "In Progress",
+  completed: "Completed",
 };
 
 export default function EditableBriefPanel({
@@ -16,38 +16,48 @@ export default function EditableBriefPanel({
 }) {
   const editable = brief.editableBrief;
 
-  const [title, setTitle] = useState(editable.title || '');
-  const [summary, setSummary] = useState(editable.summary || '');
+  const [title, setTitle] = useState(editable.title || "");
+  const [summary, setSummary] = useState(editable.summary || "");
   const [deliverables, setDeliverables] = useState(editable.deliverables || []);
-  const [clientLabel, setClientLabel] = useState(brief.clientLabel || '');
-  const [outcomeNotes, setOutcomeNotes] = useState(brief.outcomeNotes || '');
+  const [clientLabel, setClientLabel] = useState(brief.clientLabel || "");
+  const [outcomeNotes, setOutcomeNotes] = useState(brief.outcomeNotes || "");
 
   useEffect(() => {
-    setTitle(brief.editableBrief.title || '');
-    setSummary(brief.editableBrief.summary || '');
+    setTitle(brief.editableBrief.title || "");
+    setSummary(brief.editableBrief.summary || "");
     setDeliverables(brief.editableBrief.deliverables || []);
-    setClientLabel(brief.clientLabel || '');
-    setOutcomeNotes(brief.outcomeNotes || '');
+    setClientLabel(brief.clientLabel || "");
+    setOutcomeNotes(brief.outcomeNotes || "");
   }, [brief.id, brief.version]);
 
   const pendingSuggestions = editable.pendingSuggestions;
   const hasPendingSuggestions = Boolean(
-    pendingSuggestions && (pendingSuggestions.title || pendingSuggestions.summary)
+    pendingSuggestions &&
+      (pendingSuggestions.title || pendingSuggestions.summary),
   );
 
   const handleDeliverableChange = (id, field, value) => {
-    setDeliverables((prev) => prev.map((d) => (d.id === id ? { ...d, [field]: value } : d)));
+    setDeliverables((prev) =>
+      prev.map((d) => (d.id === id ? { ...d, [field]: value } : d)),
+    );
   };
 
-  const titleChanged = title.trim() !== (editable.title || '');
-  const summaryChanged = summary.trim() !== (editable.summary || '');
+  const titleChanged = title.trim() !== (editable.title || "");
+  const summaryChanged = summary.trim() !== (editable.summary || "");
   const deliverablesChanged =
-    JSON.stringify(deliverables) !== JSON.stringify(editable.deliverables || []);
-  const clientLabelChanged = (clientLabel.trim() || null) !== (brief.clientLabel || null);
-  const outcomeNotesChanged = (outcomeNotes.trim() || null) !== (brief.outcomeNotes || null);
+    JSON.stringify(deliverables) !==
+    JSON.stringify(editable.deliverables || []);
+  const clientLabelChanged =
+    (clientLabel.trim() || null) !== (brief.clientLabel || null);
+  const outcomeNotesChanged =
+    (outcomeNotes.trim() || null) !== (brief.outcomeNotes || null);
 
   const hasChanges =
-    titleChanged || summaryChanged || deliverablesChanged || clientLabelChanged || outcomeNotesChanged;
+    titleChanged ||
+    summaryChanged ||
+    deliverablesChanged ||
+    clientLabelChanged ||
+    outcomeNotesChanged;
 
   const handleSave = (event) => {
     event.preventDefault();
@@ -76,20 +86,27 @@ export default function EditableBriefPanel({
     <form onSubmit={handleSave} className="space-y-6">
       {/* U-03: no duplicate local approval here; suggestions are approved in one canonical place. */}
       {hasPendingSuggestions && (
-        <section className="rounded-2xl border border-violet-400/30 bg-violet-500/10 p-5">
+        <section className="rounded-md border border-brand/30 bg-brand-soft p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <span className="section-label text-violet-300">Pending Interview Suggestions</span>
-              <h3 className="mt-1 text-sm font-semibold text-slate-100">
+              <span className="eyebrow text-brand">
+                Pending Interview Suggestions
+              </span>
+              <h3 className="mt-1 text-sm font-semibold text-ink">
                 Updated title / summary suggested from the client interview
               </h3>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Your manual edits are preserved. Approve or reject these suggestions in the Final
-                Requirements Report — the single approval surface.
+              <p className="mt-0.5 text-xs text-muted">
+                Your manual edits are preserved. Approve or reject these
+                suggestions in the Final Requirements Report — the single
+                approval surface.
               </p>
             </div>
             {onOpenReport && (
-              <button type="button" onClick={onOpenReport} className="btn-secondary">
+              <button
+                type="button"
+                onClick={onOpenReport}
+                className="btn-secondary"
+              >
                 Review in Report
               </button>
             )}
@@ -97,15 +114,19 @@ export default function EditableBriefPanel({
 
           <div className="mt-4 space-y-3">
             {pendingSuggestions.title && (
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs">
-                <span className="section-label block text-[10px]">Suggested Title</span>
-                <p className="mt-0.5 text-slate-200">{pendingSuggestions.title}</p>
+              <div className="rounded-md border border-line bg-surface-muted p-3 text-xs">
+                <span className="eyebrow block text-[10px]">
+                  Suggested Title
+                </span>
+                <p className="mt-0.5 text-ink">{pendingSuggestions.title}</p>
               </div>
             )}
             {pendingSuggestions.summary && (
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs">
-                <span className="section-label block text-[10px]">Suggested Summary</span>
-                <p className="mt-0.5 text-slate-200">{pendingSuggestions.summary}</p>
+              <div className="rounded-md border border-line bg-surface-muted p-3 text-xs">
+                <span className="eyebrow block text-[10px]">
+                  Suggested Summary
+                </span>
+                <p className="mt-0.5 text-ink">{pendingSuggestions.summary}</p>
               </div>
             )}
           </div>
@@ -113,19 +134,24 @@ export default function EditableBriefPanel({
       )}
 
       {/* Editable Brief Overview */}
-      <section className="glass-panel space-y-4 p-6">
+      <section className="card space-y-4 p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="section-label">Grounded Brief</span>
-            <h2 className="mt-1 text-lg font-semibold text-slate-100">Editable Project Brief</h2>
+            <span className="eyebrow">Grounded Brief</span>
+            <h2 className="mt-1 text-lg font-semibold text-ink">
+              Editable Project Brief
+            </h2>
           </div>
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[11px] text-slate-400">
+          <span className="rounded-full border border-line bg-surface-muted px-3 py-1 font-mono text-[11px] text-muted">
             v{brief.version}
           </span>
         </div>
 
         <div>
-          <label htmlFor="brief-title" className="mb-1 block text-xs font-medium text-slate-300">
+          <label
+            htmlFor="brief-title"
+            className="mb-1 block text-xs font-medium text-ink-2"
+          >
             Brief Title
           </label>
           <input
@@ -134,12 +160,15 @@ export default function EditableBriefPanel({
             maxLength={120}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="glass-input font-medium"
+            className="field-input font-medium"
           />
         </div>
 
         <div>
-          <label htmlFor="brief-summary" className="mb-1 block text-xs font-medium text-slate-300">
+          <label
+            htmlFor="brief-summary"
+            className="mb-1 block text-xs font-medium text-ink-2"
+          >
             Confirmed Scope Summary
           </label>
           <textarea
@@ -148,26 +177,29 @@ export default function EditableBriefPanel({
             maxLength={1000}
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
-            className="glass-input resize-y leading-relaxed"
+            className="field-input resize-y leading-relaxed"
           />
         </div>
       </section>
 
       {/* Deliverables Checklist */}
-      <section className="glass-panel p-6">
+      <section className="card p-6">
         <div className="mb-4 flex items-center justify-between gap-2">
           <div>
-            <span className="section-label">Confirmed Scope Only</span>
-            <h2 className="mt-1 text-lg font-semibold text-slate-100">Deliverables Checklist</h2>
+            <span className="eyebrow">Confirmed Scope Only</span>
+            <h2 className="mt-1 text-lg font-semibold text-ink">
+              Deliverables Checklist
+            </h2>
           </div>
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
+          <span className="rounded-full border border-line bg-surface-muted px-3 py-1 text-xs font-medium text-ink-2">
             {deliverables.length} Deliverables
           </span>
         </div>
 
         {deliverables.length === 0 ? (
-          <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs text-slate-400">
-            No confirmed deliverables yet. Unclear or missing items remain excluded until confirmed.
+          <p className="rounded-md border border-line bg-surface-muted p-4 text-xs text-muted">
+            No confirmed deliverables yet. Unclear or missing items remain
+            excluded until confirmed.
           </p>
         ) : (
           <div className="space-y-3">
@@ -176,18 +208,18 @@ export default function EditableBriefPanel({
               const titleId = `deliverable-title-${d.id}`;
               const notesId = `deliverable-notes-${d.id}`;
               return (
-                <div key={d.id} className="glass-card space-y-3 p-4">
+                <div key={d.id} className="card-muted space-y-3 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                      <span className="rounded-full border border-success/30 bg-success-soft px-2.5 py-0.5 text-[11px] font-medium text-success">
                         Confirmed Requirement
                       </span>
-                      <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] text-slate-400">
-                        {d.sourceType === 'client_clarification'
-                          ? 'Source: Client Clarification'
-                          : d.sourceType === 'ai_recommendation'
-                            ? 'Source: Approved AI Recommendation'
-                            : 'Source: Original Request'}
+                      <span className="rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-[11px] text-muted">
+                        {d.sourceType === "client_clarification"
+                          ? "Source: Client Clarification"
+                          : d.sourceType === "ai_recommendation"
+                            ? "Source: Approved AI Recommendation"
+                            : "Source: Original Request"}
                       </span>
                     </div>
 
@@ -195,12 +227,20 @@ export default function EditableBriefPanel({
                       aria-label={`Completion status for ${d.title}`}
                       value={d.completionStatus}
                       onChange={(e) =>
-                        handleDeliverableChange(d.id, 'completionStatus', e.target.value)
+                        handleDeliverableChange(
+                          d.id,
+                          "completionStatus",
+                          e.target.value,
+                        )
                       }
-                      className="rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 focus:border-violet-400 focus:outline-none"
+                      className="rounded-md border border-line bg-surface px-2.5 py-1 text-xs text-ink focus:border-brand focus:outline-none"
                     >
                       {Object.entries(COMPLETION_LABELS).map(([val, label]) => (
-                        <option key={val} value={val} className="bg-slate-900 text-slate-100">
+                        <option
+                          key={val}
+                          value={val}
+                          className="bg-surface text-ink"
+                        >
                           {label}
                         </option>
                       ))}
@@ -210,7 +250,7 @@ export default function EditableBriefPanel({
                   <div>
                     <label
                       htmlFor={titleId}
-                      className="mb-1 block text-[11px] font-medium text-slate-400"
+                      className="mb-1 block text-[11px] font-medium text-muted"
                     >
                       Deliverable title {index + 1}
                     </label>
@@ -219,15 +259,17 @@ export default function EditableBriefPanel({
                       type="text"
                       maxLength={200}
                       value={d.title}
-                      onChange={(e) => handleDeliverableChange(d.id, 'title', e.target.value)}
-                      className="glass-input text-sm font-medium"
+                      onChange={(e) =>
+                        handleDeliverableChange(d.id, "title", e.target.value)
+                      }
+                      className="field-input text-sm font-medium"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor={notesId}
-                      className="mb-1 block text-[11px] font-medium text-slate-400"
+                      className="mb-1 block text-[11px] font-medium text-muted"
                     >
                       Delivery notes {index + 1} (optional)
                     </label>
@@ -235,10 +277,12 @@ export default function EditableBriefPanel({
                       id={notesId}
                       type="text"
                       maxLength={500}
-                      value={d.notes || ''}
-                      onChange={(e) => handleDeliverableChange(d.id, 'notes', e.target.value)}
+                      value={d.notes || ""}
+                      onChange={(e) =>
+                        handleDeliverableChange(d.id, "notes", e.target.value)
+                      }
                       placeholder="Add delivery notes..."
-                      className="glass-input text-xs"
+                      className="field-input text-xs"
                     />
                   </div>
                 </div>
@@ -249,10 +293,10 @@ export default function EditableBriefPanel({
       </section>
 
       {/* Client History Label & Verified Outcome Notes */}
-      <section className="glass-panel space-y-4 p-6">
+      <section className="card space-y-4 p-6">
         <div>
-          <span className="section-label">Client Record</span>
-          <h2 className="mt-1 text-lg font-semibold text-slate-100">
+          <span className="eyebrow">Client Record</span>
+          <h2 className="mt-1 text-lg font-semibold text-ink">
             Client Label &amp; Verified Outcome Notes
           </h2>
         </div>
@@ -260,7 +304,7 @@ export default function EditableBriefPanel({
         <div>
           <label
             htmlFor="brief-client-label"
-            className="mb-1 block text-xs font-medium text-slate-300"
+            className="mb-1 block text-xs font-medium text-ink-2"
           >
             Client / Project Label
           </label>
@@ -271,12 +315,15 @@ export default function EditableBriefPanel({
             value={clientLabel}
             onChange={(e) => setClientLabel(e.target.value)}
             placeholder="e.g., Acme Clinic"
-            className="glass-input"
+            className="field-input"
           />
         </div>
 
         <div>
-          <label htmlFor="outcome-notes" className="mb-1 block text-xs font-medium text-slate-300">
+          <label
+            htmlFor="outcome-notes"
+            className="mb-1 block text-xs font-medium text-ink-2"
+          >
             Verified Outcome Notes
           </label>
           <textarea
@@ -286,33 +333,35 @@ export default function EditableBriefPanel({
             value={outcomeNotes}
             onChange={(e) => setOutcomeNotes(e.target.value)}
             placeholder="Record verified project outcomes or kickoff confirmations..."
-            className="glass-input resize-y text-xs"
+            className="field-input resize-y text-xs"
           />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <div className="text-xs">
-            {saveStatus === 'saved' && (
-              <span role="status" className="font-medium text-emerald-300">
+            {saveStatus === "saved" && (
+              <span role="status" className="font-medium text-success">
                 Changes saved.
               </span>
             )}
             {error && (
-              <span role="alert" className="font-medium text-rose-300">
+              <span role="alert" className="font-medium text-danger">
                 {error}
               </span>
             )}
             {!hasChanges && !error && !saveStatus && (
-              <span className="text-slate-500">No unsaved changes.</span>
+              <span className="text-muted">No unsaved changes.</span>
             )}
           </div>
 
           <button
             type="submit"
-            disabled={isSaving || !hasChanges || !title.trim() || !summary.trim()}
+            disabled={
+              isSaving || !hasChanges || !title.trim() || !summary.trim()
+            }
             className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {isSaving ? 'Saving...' : 'Save Brief Changes'}
+            {isSaving ? "Saving..." : "Save Brief Changes"}
           </button>
         </div>
       </section>

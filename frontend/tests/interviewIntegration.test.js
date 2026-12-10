@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../../backend/src/app.js';
+import { createTestAuthService } from '../../backend/tests/helpers/testAuth.js';
 import {
   analyzeRequest,
   createInterviewSession,
@@ -15,6 +16,7 @@ import {
   saveInterviewUrlForBrief,
   submitPublicInterviewAnswer,
 } from '../src/api/briefsApi.js';
+import { signUp } from '../src/api/authApi.js';
 import {
   getInterviewResponseNotice,
   resolveInterviewUrlFromResponse,
@@ -170,6 +172,7 @@ const sampleRequest =
 async function startPhaseBServer() {
   const repository = createFullInMemoryRepository();
   const app = createApp({
+    authService: createTestAuthService(),
     repository,
     analyzeWithAI: async () =>
       JSON.stringify({
@@ -271,6 +274,7 @@ async function startPhaseBServer() {
 test('Phase B: link creation, regeneration, one-question-at-a-time client flow, completion, and explicit freelancer approval', async () => {
   globalThis.window = { localStorage: createMemoryStorage() };
   const srv = await startPhaseBServer();
+  await signUp({ email: 'phase-b@example.com', password: 'sup3r-secret-pw' });
 
   try {
     // 1. Freelancer creates brief with clientLabel and customizes title without wiping clientLabel
@@ -401,6 +405,7 @@ test('Phase B: link creation, regeneration, one-question-at-a-time client flow, 
 test('F-01/F-02: reuse response keeps the cached link and reports reuse', async () => {
   globalThis.window = { localStorage: createMemoryStorage() };
   const srv = await startPhaseBServer();
+  await signUp({ email: 'f01@example.com', password: 'sup3r-secret-pw' });
 
   try {
     const brief = await analyzeRequest({ originalRequest: sampleRequest });

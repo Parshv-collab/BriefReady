@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { createTestAuthService } from './helpers/testAuth.js';
 import { buildDeveloperToClientHandover } from '../src/services/geminiInteractions.js';
 import { INTERVIEW_TURN_PROMPT } from '../src/services/nvidiaNim.js';
 import { validateAndAdvanceInterviewTurn } from '../src/validators/interviewValidator.js';
@@ -170,7 +171,7 @@ test('Task 4 (1 & 8): First-question handover forwards clarificationQuestions on
     async getLatestInterviewSessionByBriefId() { return null; },
   };
 
-  const app = createApp({
+  const app = createApp({ authService: createTestAuthService(),
     repository,
     analyzeWithAI: async () =>
       JSON.stringify({
@@ -219,7 +220,7 @@ test('Task 4 (1 & 8): First-question handover forwards clarificationQuestions on
   try {
     const aRes = await fetch(`${baseUrl}/api/analyze`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Workspace-Token': ws },
+      headers: { 'Content-Type': 'application/json', authorization: `Bearer test-${ws}` },
       body: JSON.stringify({
         originalRequest: 'We need a dental portal for our clinic.',
         intakeContext: { targetAudience: 'everyone' },
@@ -230,7 +231,7 @@ test('Task 4 (1 & 8): First-question handover forwards clarificationQuestions on
 
     const iRes = await fetch(`${baseUrl}/api/briefs/${brief.id}/interview`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Workspace-Token': ws },
+      headers: { 'Content-Type': 'application/json', authorization: `Bearer test-${ws}` },
       body: JSON.stringify({}),
     });
     assert.equal(iRes.status, 201);

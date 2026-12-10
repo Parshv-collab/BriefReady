@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { createTestAuthService } from './helpers/testAuth.js';
 
 const RECOMMENDATION_ID = crypto.randomUUID();
 const INTERVIEW_FACT_ID = crypto.randomUUID();
@@ -82,7 +83,7 @@ function createRepository(brief, session) {
 async function startServer() {
   const brief = buildBrief();
   const session = buildInterviewSession();
-  const app = createApp({
+  const app = createApp({ authService: createTestAuthService(),
     repository: createRepository(brief, session),
     analyzeWithAI: async () => '{}',
     processClarificationsWithAI: async () => '{}',
@@ -115,7 +116,7 @@ function deliverable({ sourceType, sourceId, title = 'Approved scope item' }) {
 async function patchDeliverables(baseUrl, owner, deliverables) {
   return fetch(`${baseUrl}/api/briefs/${owner.briefId}`, {
     method: 'PATCH',
-    headers: { 'content-type': 'application/json', 'x-workspace-token': owner.token },
+    headers: { 'content-type': 'application/json', authorization: `Bearer test-${owner.token}` },
     body: JSON.stringify({ deliverables }),
   });
 }

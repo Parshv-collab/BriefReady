@@ -1,5 +1,9 @@
-import { useEffect, useRef } from 'react';
-import { getFocusableElements, getTrapTarget, restoreFocus } from '../utils/focusTrap.js';
+import { useEffect, useRef } from "react";
+import {
+  getFocusableElements,
+  getTrapTarget,
+  restoreFocus,
+} from "../utils/focusTrap.js";
 
 /**
  * Accessible dialog lifecycle:
@@ -28,36 +32,38 @@ export function useDialogFocus({
   useEffect(() => {
     if (!isOpen) return undefined;
 
-    const doc = typeof document !== 'undefined' ? document : null;
+    const doc = typeof document !== "undefined" ? document : null;
     if (!doc) return undefined;
 
     previouslyFocused.current = doc.activeElement;
     const previousOverflow = lockScroll ? doc.body.style.overflow : null;
-    if (lockScroll) doc.body.style.overflow = 'hidden';
+    if (lockScroll) doc.body.style.overflow = "hidden";
 
     const focusInitial = () => {
       const container = containerRef.current;
       const target =
-        initialFocusRef?.current || getFocusableElements(container)[0] || container;
-      if (target && typeof target.focus === 'function') {
+        initialFocusRef?.current ||
+        getFocusableElements(container)[0] ||
+        container;
+      if (target && typeof target.focus === "function") {
         target.focus();
       }
     };
 
     // Wait one frame so conditionally rendered dialog content is mounted.
     const frame =
-      typeof requestAnimationFrame === 'function'
+      typeof requestAnimationFrame === "function"
         ? requestAnimationFrame(focusInitial)
         : setTimeout(focusInitial, 0);
 
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
         onCloseRef.current?.();
         return;
       }
-      if (event.key !== 'Tab') return;
+      if (event.key !== "Tab") return;
 
       const container = containerRef.current;
       const elements = getFocusableElements(container);
@@ -73,11 +79,12 @@ export function useDialogFocus({
       }
     };
 
-    doc.addEventListener('keydown', handleKeyDown);
+    doc.addEventListener("keydown", handleKeyDown);
     return () => {
-      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
+      if (typeof cancelAnimationFrame === "function")
+        cancelAnimationFrame(frame);
       else clearTimeout(frame);
-      doc.removeEventListener('keydown', handleKeyDown);
+      doc.removeEventListener("keydown", handleKeyDown);
       if (lockScroll && !isOpenRef.current) {
         doc.body.style.overflow = previousOverflow;
       }

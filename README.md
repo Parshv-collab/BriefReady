@@ -8,8 +8,12 @@ decisions, and prepares a shareable client interview. The client answers one pla
 a time; when the interview finishes, the freelancer receives a structured report and an editable project
 brief, and can track outcomes on a dashboard.
 
-This README is based on the original Round 1 project proposal and describes the application as actually
-delivered. Detailed, judge-facing documentation lives in the repository root files.
+BriefReady is built for freelancers who need to turn an informal client message into a scope both sides
+can agree on, without inventing requirements. The application is fully implemented and covered by
+automated tests; external services (Supabase, one AI provider) must be configured for live use.
+
+Screenshots of the finished interface are in [`submission/screenshots/`](submission/screenshots), and the
+Round 2 report is `BriefReady_Round_2_Project_Report.pdf` in the repository root.
 
 ## Original Problem Statement
 
@@ -116,20 +120,18 @@ Delivered and supported by automated tests:
   stopped_responding, other) and an optional note.
 - Dashboard metrics: overview counters, funnel, rejection breakdown, pipeline status per project.
 - Client history: saved briefs list per workspace; interview URL cache for open sessions.
+- Account isolation: every brief belongs to the signed-in freelancer account; another account cannot
+  list, read, edit, share or delete it. Client interview links are independent of accounts.
 
-Known limitations (not fully delivered):
+The interface is a single design system (warm paper surfaces, deep-teal brand, serif headings) shared by
+the freelancer workspace and the client interview, with responsive layouts for desktop, tablet and
+mobile. Primary screens — sign-in, sign-up, dashboard, intake, report, interview management, evidence,
+editable brief and the client interview — were rendered and inspected in a real browser at 1440×900,
+834×1112 and 390×844.
 
-- Vague-term keyword detection for words like "modern", "simple" or "ASAP" is not implemented as explicit
-  keyword rules; vague intake-context detection (for example a vague target audience) is implemented.
-- The clarification-question answer UI (`frontend/src/components/ClarificationsPanel.jsx`) exists in
-  source but is not currently rendered in the workspace views; the backend supports
-  `POST /api/briefs/:id/clarifications`.
-- Nested/overlapping dialogs do not share focus trapping; each dialog traps focus independently.
-- Full page-by-page responsive and interactive verification of every view was not performed (no
-  running backend with data was available).
-
-See [`ROUND_1_COMPLIANCE.md`](ROUND_1_COMPLIANCE.md) for the requirement-by-requirement
-verification matrix.
+Not every planned capability is complete. The genuine gaps are listed under
+[Known Limitations](#known-limitations-and-future-improvements); [`ROUND_1_COMPLIANCE.md`](ROUND_1_COMPLIANCE.md)
+records the requirement-by-requirement status.
 
 ## End-to-End Workflow
 
@@ -161,9 +163,12 @@ verification matrix.
   link handover and client turns, with a shared 90-lesson reasoning library) when `GEMINI_API_KEY` is set;
   NVIDIA NIM (chat completions, JSON mode) as fallback for analysis, clarification processing,
   interview start question and turn evaluation.
-- **Auth model:** workspace access uses a UUID v4 workspace token sent as `X-Workspace-Token`; the token
-  is hashed (SHA-256) before storage. Client interview links use unguessable 256-bit tokens, stored as
-  SHA-256 hashes.
+- **Auth model:** each freelancer signs up and signs in with a Supabase Auth account. The backend
+  exchanges credentials through `/api/auth/*`, returns the session tokens to the browser, and verifies
+  the `Authorization: Bearer <access token>` header on every protected route. Ownership comes only from
+  that verified identity (`briefs.owner_user_id`), never from client-supplied ids. Row Level Security
+  policies back the same rule for direct PostgREST access. Client interview links use unguessable
+  256-bit tokens, stored as SHA-256 hashes, and need no freelancer account.
 
 Details: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DATA_MODEL.md`](DATA_MODEL.md),
 [`API_REFERENCE.md`](API_REFERENCE.md).
@@ -178,7 +183,9 @@ Details: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DATA_MODEL.md`](DATA_MODEL.md),
 ## Prerequisites
 
 - Node.js (with npm).
-- A Supabase project (PostgreSQL) with migrations `001`–`006` applied.
+- A Supabase project (PostgreSQL) with migrations `001`–`007` applied.
+- Supabase Auth enabled (email/password provider) with `SUPABASE_URL` and `SUPABASE_ANON_KEY` set on the
+  backend. The first account can be created from the signup screen.
 - At least one AI provider configured, or the corresponding AI functions can be injected by tests.
 
 ## Local Installation
@@ -195,11 +202,19 @@ Details: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DATA_MODEL.md`](DATA_MODEL.md),
    cd ../frontend && npm install
    ```
 3. Apply the SQL migrations in `backend/supabase/migrations/` to your Supabase project
-   (`supabase db push` or the Supabase SQL editor).
+   (`supabase db push` or the Supabase SQL editor). Migration `007` adds account ownership and the
+   per-user RLS policies; apply it before starting the backend for the first time.
+4. From the repository root, start both services with one command:
+   ```bash
+   npm run dev
+   ```
+   This starts the Express API (port 3001) and the Vite frontend (port 5173), checks that the
+   dependencies and environment are present, reports missing configuration, and stops both processes
+   on Ctrl+C. Open <http://localhost:5173> and create your account from the signup screen.
 
 ## Environment Variables (names only)
 
-Backend: `PORT`, `CLIENT_ORIGIN`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (declared in `.env.example`, not used in code),
+Backend: `PORT`, `CLIENT_ORIGIN`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (used by the backend for Supabase Auth),
 `SUPABASE_SERVICE_ROLE_KEY`, `NVIDIA_NIM_API_KEY`, `NVIDIA_NIM_BASE_URL`, `NVIDIA_NIM_MODEL`,
 `NVIDIA_NIM_TIMEOUT_MS`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `NODE_ENV`.
 
@@ -207,17 +222,25 @@ Frontend: `VITE_API_BASE_URL`.
 
 ## Development Commands
 
-Backend (port `3001` by default):
+From the repository root, start the whole application:
 ```bash
-cd backend
 npm run dev
 ```
 
-Frontend (port `5173` by default):
-```bash
-cd frontend
-npm run dev
-```
+The API listens on `http://localhost:3001` and the frontend on `http://localhost:5173`. The command
+validates that `backend/node_modules` and `frontend/node_modules` exist, warns about missing
+environment configuration, refuses to start if either port is already occupied, prefixes each
+service's output with `[api]` / `[web]`, and shuts both services down when you press Ctrl+C.
+
+Individual services remain available as optional alternatives:
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev:backend` | Express API only |
+| `npm run dev:frontend` | Vite frontend only |
+| `npm run build` | Production build of the frontend |
+| `npm start` | Start the API without the dev watcher |
+| `npm test` | Backend then frontend test suites |
 
 ## Testing Commands
 
@@ -259,12 +282,14 @@ because client interview links are relative (`/interview/<token>`) and the clien
 .
 ├── backend/
 │   ├── src/            # Express app, routes, schemas, services, validators, db, training
-│   ├── supabase/migrations/  # SQL migrations 001–006
+│   ├── supabase/migrations/  # SQL migrations 001–007 (007 = auth ownership + RLS)
 │   └── tests/          # Node test runner suite
 ├── frontend/
 │   ├── src/            # React app, components, API client, utils
 │   ├── tests/          # Frontend test suite
 │   └── dist/           # Production build output (generated)
+├── scripts/dev.mjs    # Root `npm run dev` orchestration
+├── submission/        # Round 2 report source and browser screenshots
 ├── *.md               # Root-level documents (README, judge-facing docs)
 └── knowledge_library/ # Knowledge library data (consolidated_lessons_v2.json)
 ```
@@ -283,11 +308,45 @@ because client interview links are relative (`/interview/<token>`) and the clien
 
 ## Known Limitations and Future Improvements
 
-- Vague-term keyword detection for words like "modern", "simple" or "ASAP" is not implemented as explicit keyword rules.
-- The clarification-question answer UI is not currently rendered in the workspace views.
-- Nested/overlapping dialogs do not share focus trapping.
-- Full page-by-page responsive and interactive verification of every view was not performed.
-- Moving the workspace token from `localStorage` to an httpOnly cookie requires backend changes.
-- The original proposal stated "no integrations are required"; the delivered application requires Supabase
-  for persistence and a configured AI provider (Gemini or NVIDIA NIM) for AI features. Tests run without
-  live AI calls or database writes.
+**Implemented, but requires external configuration**
+
+- Persistence requires a Supabase project with migrations `001`–`007` applied.
+- Sign-in, sign-up, refresh and sign-out require `SUPABASE_ANON_KEY` on the backend. Without it the API
+  returns `503 AUTH_NOT_CONFIGURED` and no account can be created; this is a configuration state, not a
+  UI defect.
+- AI analysis and interview turns require `GEMINI_API_KEY` (preferred) or `NVIDIA_NIM_API_KEY`.
+  Without either, AI endpoints return `503 AI_NOT_CONFIGURED`.
+- The proposal assumed "no integrations are required"; the delivered product intentionally uses
+  Supabase for persistence/auth and one AI provider. The automated suite exercises both through
+  injected fakes, so it needs no live services.
+
+**Implemented but not yet verified against the hosted service**
+
+- Row Level Security policies in migration `007` are defined and covered by the ownership tests at the
+  application layer, but they have not been exercised against a live Supabase project. The two-account
+  verification procedure is documented in [`SETUP_AND_DEPLOYMENT.md`](SETUP_AND_DEPLOYMENT.md).
+- Live Supabase Auth (hosted email/password provider) and live Gemini/NVIDIA NIM responses are not part
+  of the automated suite.
+
+**Not implemented**
+
+- Detection of vague terms such as "modern", "simple" or "ASAP" as explicit keyword rules. Vague intake
+  context (for example a vague target audience) is detected; free-text adjectives are not classified by a
+  dedicated rule set.
+- A rendered answer form for freelancer clarification questions. The component
+  (`frontend/src/components/ClarificationsPanel.jsx`) and the API endpoint
+  (`POST /api/briefs/:id/clarifications`) exist, but the panel is not mounted in the workspace; questions
+  are reviewed through the report and addressed in the client interview.
+- Shared focus scope for nested dialogs. Each dialog traps focus independently and restores it on close,
+  but two dialogs open at once do not coordinate a single focus scope.
+- Moving the session tokens from `localStorage` (`briefready_session`) to httpOnly cookies; this needs
+  backend session support.
+- Production deployment configuration (hosting, TLS, CDN, SPA rewrite) is not committed.
+
+**Known edge cases**
+
+- Legacy rows created before accounts existed have no `owner_user_id` and are intentionally unreachable
+  through the API.
+- The client link is only copyable in the browser that created it; after a completed interview the raw
+  link is not shown again. Regenerating a link revokes the previous session.
+- The in-memory interview URL cache is per browser, so a different device must regenerate a link.

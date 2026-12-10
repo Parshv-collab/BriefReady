@@ -1,16 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../../backend/src/app.js';
+import { createTestAuthService } from '../../backend/tests/helpers/testAuth.js';
 import { analyzeProjectRequest } from '../../backend/src/services/nvidiaNim.js';
 import {
   analyzeRequest,
   checkHealth,
   getBrief,
-  getOrCreateWorkspaceToken,
   listBriefs,
   patchBrief,
   submitClarifications,
 } from '../src/api/briefsApi.js';
+import { getStoredUser, signOut, signUp, validateSession } from '../src/api/authApi.js';
 
 function createMemoryStorage() {
   const map = new Map();
@@ -98,6 +99,7 @@ async function startIntegrationServer({ analyzeWithAI, processClarificationsWith
 
   const app = createApp({
     repository,
+    authService: createTestAuthService(),
     analyzeWithAI:
       analyzeWithAI ||
       (async () =>
@@ -197,11 +199,19 @@ test('Frontend API integration: full lifecycle, multi-round clarifications, manu
   const srv = await startIntegrationServer();
 
   try {
-    // 1. Health & Workspace Token creation
+    // 1. Health & account signup (the session is persisted for later requests)
     const health = await checkHealth();
     assert.equal(health.status, 'ok');
-    const tokenA = getOrCreateWorkspaceToken();
-    assert.equal(tokenA, getOrCreateWorkspaceToken());
+
+    const accountA = await signUp({
+      email: 'integration-a@example.com',
+      password: 'sup3r-secret-pw',
+    });
+    assert.ok(accountA.session.accessToken);
+    assert.equal(getStoredUser().email, 'integration-a@example.com');
+    const verified = await validateSession();
+    assert.equal(verified.email, 'integration-a@example.com');
+    const tokenA = accountA.session.accessToken;
 
     // 2. Create brief via POST /api/analyze
     const created = await analyzeRequest({
@@ -278,10 +288,14 @@ test('Frontend API integration: full lifecycle, multi-round clarifications, manu
     assert.equal(round2.clarificationAnswers.length, 2);
     assert.equal(round2.clarifiedFacts.length, 2);
 
-    // 9. Workspace isolation: switching browser token hides Workspace A's brief
-    window.localStorage.clear();
-    const tokenB = getOrCreateWorkspaceToken();
-    assert.notEqual(tokenB, tokenA);
+    // 9. Account isolation: a second freelancer account sees an empty workspace
+    await signOut();
+    assert.equal(getStoredUser(), null);
+    const accountB = await signUp({
+      email: 'integration-b@example.com',
+      password: 'sup3r-secret-pw',
+    });
+    assert.notEqual(accountB.session.accessToken, tokenA);
     const historyB = await listBriefs();
     assert.equal(historyB.briefs.length, 0);
     await assert.rejects(
@@ -309,6 +323,7 @@ test('Frontend API integration: surfaces 503 when NVIDIA NIM credentials are mis
   });
 
   try {
+    await signUp({ email: 'nvidia-missing@example.com', password: 'sup3r-secret-pw' });
     await assert.rejects(
       () => analyzeRequest({ originalRequest: sampleRequest }),
       (err) =>
@@ -322,34 +337,38 @@ test('Frontend API integration: surfaces 503 when NVIDIA NIM credentials are mis
   }
 });
 
-test('Frontend API integration: preserves valid workspace token on 401 and formats network/server errors cleanly', async () => {
+test('Frontend auth: unauthenticated calls are refused and a 401 clears the stored session', async () => {
   const storage = createMemoryStorage();
   globalThis.window = { localStorage: storage };
+  await signOut();
 
-  // Malformed token is replaced
-  storage.setItem('briefready_workspace_token', 'corrupted-token');
-  const validToken = getOrCreateWorkspaceToken();
-  assert.match(validToken, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  // No session: the API layer refuses before any network call.
+  await assert.rejects(
+    () => listBriefs(),
+    (err) => err.status === 401 && err.code === 'AUTH_REQUIRED' && /sign in/i.test(err.message)
+  );
 
-  const prevFetch = globalThis.fetch;
+  const srv = await startIntegrationServer();
+  const realFetch = globalThis.fetch;
   try {
-    // 401 WORKSPACE_TOKEN_REQUIRED must NOT delete valid UUID v4 token
+    await signUp({ email: 'session-clears@example.com', password: 'sup3r-secret-pw' });
+    assert.ok(storage.getItem('briefready_session'));
+
+    // A rejected session is discarded so the UI returns to the sign-in screen.
     globalThis.fetch = async () => ({
       ok: false,
       status: 401,
-      json: async () => ({ error: 'WORKSPACE_TOKEN_REQUIRED', message: 'Missing header' }),
+      json: async () => ({ error: 'INVALID_SESSION' }),
     });
-
     await assert.rejects(
       () => listBriefs(),
-      (err) =>
-        err.status === 401 &&
-        err.code === 'WORKSPACE_TOKEN_REQUIRED' &&
-        err.message.includes('authentication failed')
+      (err) => err.status === 401 && /session has expired/i.test(err.message)
     );
-    assert.equal(storage.getItem('briefready_workspace_token'), validToken);
+    assert.equal(storage.getItem('briefready_session'), null);
 
-    // 500 server error returns friendly non-technical message
+    // 500 server error returns a friendly, non-technical message.
+    globalThis.fetch = realFetch;
+    await signUp({ email: 'server-error@example.com', password: 'sup3r-secret-pw' });
     globalThis.fetch = async () => ({
       ok: false,
       status: 500,
@@ -362,7 +381,7 @@ test('Frontend API integration: preserves valid workspace token on 401 and forma
         err.message === 'A server error occurred while processing your request. Please try again.'
     );
 
-    // Network error returns friendly connectivity message
+    // Network error returns a friendly connectivity message.
     globalThis.fetch = async () => {
       throw new TypeError('Failed to fetch');
     };
@@ -374,6 +393,7 @@ test('Frontend API integration: preserves valid workspace token on 401 and forma
         err.message.includes('Unable to reach the BriefReady server')
     );
   } finally {
-    globalThis.fetch = prevFetch;
+    globalThis.fetch = realFetch;
+    await srv.close();
   }
 });

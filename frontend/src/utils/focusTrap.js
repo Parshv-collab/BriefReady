@@ -2,25 +2,29 @@
 // the traversal rules can be regression-tested without a browser.
 
 export const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
   '[tabindex]:not([tabindex="-1"])',
-].join(', ');
+].join(", ");
 
 export function isFocusable(element) {
   if (!element) return false;
   if (element.disabled) return false;
-  if (element.getAttribute && element.getAttribute('aria-hidden') === 'true') return false;
-  if (element.getAttribute && element.getAttribute('tabindex') === '-1') return false;
-  return typeof element.focus === 'function';
+  if (element.getAttribute && element.getAttribute("aria-hidden") === "true")
+    return false;
+  if (element.getAttribute && element.getAttribute("tabindex") === "-1")
+    return false;
+  return typeof element.focus === "function";
 }
 
 export function getFocusableElements(container) {
-  if (!container || typeof container.querySelectorAll !== 'function') return [];
-  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(isFocusable);
+  if (!container || typeof container.querySelectorAll !== "function") return [];
+  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+    isFocusable,
+  );
 }
 
 /**
@@ -41,7 +45,7 @@ export function getTrapTarget(elements, activeElement, shiftKey = false) {
 }
 
 export function restoreFocus(element) {
-  if (element && typeof element.focus === 'function') {
+  if (element && typeof element.focus === "function") {
     element.focus();
     return true;
   }
