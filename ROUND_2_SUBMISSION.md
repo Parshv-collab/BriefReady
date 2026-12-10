@@ -90,7 +90,7 @@ files; all passing):
 
 Residual limitations: vague-term detection is heuristic (it flags wording but cannot infer intent);
 clarification answers are append-only; there is no automated visual-regression suite; the two-account
-RLS isolation check has not been run against the live project (migrations 001–008 are applied).
+RLS isolation check has not been run against the live project (migrations 001–009 are applied).
 
 Full requirement-by-requirement status: [Round 1 Compliance](ROUND_1_COMPLIANCE.md).
 
@@ -156,7 +156,7 @@ External services: Supabase (PostgreSQL), Google Gemini API, NVIDIA NIM API.
 Not verified here: the two-account RLS isolation check (tests use injected auth service), live
 NVIDIA NIM calls, automated browser end-to-end tests. The primary screens were inspected
 manually in Chrome at desktop, tablet and mobile widths against a seeded local backend. (Migrations
-001–008 were applied to the hosted project; live custom auth and a real Gemini call were verified
+001–009 were applied to the hosted project; live custom auth and a real Gemini call were verified
 separately.)
 
 ## I. Known Limitations and Future Improvements

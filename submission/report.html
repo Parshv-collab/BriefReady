@@ -877,7 +877,7 @@
           <tr>
             <td><span class="mono">briefs</span></td>
             <td><span class="mono">id, owner_user_id, original_request, findings, clarifying_questions, editable_brief, status, outcome, version</span></td>
-            <td>Ownership FK to <span class="mono">auth.users</span>; JSONB documents validated by Zod on write.</td>
+            <td>Ownership FK to <span class="mono">public.users</span> (corrected by migration 009); JSONB documents validated by Zod on write.</td>
           </tr>
           <tr>
             <td><span class="mono">interview_sessions</span></td>
@@ -1100,7 +1100,7 @@
           <tr><td>Root startup</td><td class="ok">Verified</td><td>Both services start from <span class="mono">npm run dev</span>; health 200; frontend 200; SIGTERM stops both.</td></tr>
           <tr><td>Browser verification</td><td class="ok">20 screenshots</td><td>Chrome at 1440×900, 834×1112, 390×844; no page errors; no horizontal overflow at 390 px. One expected 404 when opening a brief that has no interview session yet.</td></tr>
           <tr><td>Hosted custom auth</td><td class="ok">Verified</td><td>Live signup (first account created via <span class="mono">POST /api/auth/signup</span>, duplicate signup returns 409 <span class="mono">EMAIL_TAKEN</span>), login, session verification (<span class="mono">GET /api/auth/session</span> with the access token returned 200 with the user), refresh, and logout (204) were verified against the real backend using the hosted database. Unauthenticated access to a protected route returned 401 <span class="mono">AUTH_REQUIRED</span> and a bogus token returned 401 <span class="mono">INVALID_SESSION</span>.</td></tr>
-          <tr><td>Hosted migrations</td><td class="ok">Applied</td><td>Migrations 001–008 were applied to the hosted Supabase project via the Supabase CLI (<span class="mono">supabase migration up --remote</span>); the <span class="mono">users</span> table now exists and can be queried.</td></tr>
+          <tr><td>Hosted migrations</td><td class="ok">Applied</td><td>Migrations 001–009 were applied to the hosted Supabase project via the Supabase CLI (<span class="mono">supabase migration up --remote</span>); the <span class="mono">users</span> table now exists and can be queried.</td></tr>
           <tr><td>Live Gemini call</td><td class="ok">Verified</td><td>A real Gemini API call (model <span class="mono">gemini-3.5-flash-lite</span>) via the backend SDK returned a valid response ("Hello"). NVIDIA NIM live calls remain unverified.</td></tr>
         </tbody>
       </table>
@@ -1120,7 +1120,7 @@
         <p style="margin-bottom: 4pt">
           The hosted custom auth row is closed: live signup, login, session verification, refresh and
           logout were verified against the real backend using the hosted database (duplicate signup
-          returns 409 <span class="mono">EMAIL_TAKEN</span>). Migrations 001–008 are applied to the
+          returns 409 <span class="mono">EMAIL_TAKEN</span>). Migrations 001–009 are applied to the
           hosted Supabase project, so the <span class="mono">users</span> table exists.
         </p>
         <p>
@@ -1160,7 +1160,7 @@
           <tr><td>Clarification answers</td><td class="pending">Append-only</td><td>Answers persist with answer and fact provenance and update open questions. A submitted answer cannot be edited; a correction needs a new follow-up question.</td></tr>
           <tr><td>Automated visual regression</td><td class="gap">Not implemented</td><td>The final interface was checked manually in Chrome at 1440, 834 and 390 px. There is no pixel-diff suite, so a future CSS change is not automatically caught.</td></tr>
           <tr><td>Session storage</td><td class="pending">localStorage</td><td>Tokens live in <span class="mono">briefready_session</span>; httpOnly cookies need backend session support.</td></tr>
-          <tr><td>Hosted RLS policy exercise</td><td class="pending">Not exercised</td><td>Migrations 001–008 are applied to the hosted project; the policies exist, but the two-account isolation check has not been run against the live project.</td></tr>
+          <tr><td>Hosted RLS policy exercise</td><td class="pending">Not exercised</td><td>Migrations 001–009 are applied to the hosted project; the policies exist, but the two-account isolation check has not been run against the live project.</td></tr>
           <tr><td>Deployment configuration</td><td class="pending">Partial</td><td>A <span class="mono">render.yaml</span> blueprint is committed for the frontend static site (root directory <span class="mono">frontend</span>, build command <span class="mono">npm install &amp;&amp; npm run build</span>, publish directory <span class="mono">dist</span>) with <span class="mono">VITE_API_BASE_URL</span> set to the deployed backend origin. Hosting, TLS and CDN configuration live on the Render dashboard.</td></tr>
           <tr><td>Client link portability</td><td class="pending">By design</td><td>The raw link is copyable only in the creating browser; another device must regenerate. A completed interview cannot be reopened.</td></tr>
           <tr><td>Team collaboration</td><td class="gap">Not implemented</td><td>One account per workspace; no roles, invitations or comments. Proposed for Round 3.</td></tr>

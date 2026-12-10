@@ -53,7 +53,7 @@ The Gemini path is enabled only when `GEMINI_API_KEY` is set and does not start 
    cd ../frontend && npm install
    ```
 
-3. Apply the SQL migrations in `backend/supabase/migrations/` (001–008) to the Supabase project, using
+3. Apply the SQL migrations in `backend/supabase/migrations/` (001–009) to the Supabase project, using
    the Supabase CLI or the Supabase SQL editor. Migration `007` adds `owner_user_id` and per-user RLS
    policies; migration `008` creates the `users` table for the custom email/password auth system.
 4. Custom authentication is email/password with argon2id password hashing. No Supabase Auth email
@@ -86,11 +86,14 @@ The backend requires the Supabase tables. Migrations:
   triggers.
 - `006_add_gemini_interactions.sql` — Gemini interaction tracking columns on briefs and interview
   sessions.
-- `007_add_auth_ownership_and_rls.sql` — adds `briefs.owner_user_id` (FK to `auth.users`), makes the
-  legacy `owner_token_hash` nullable, and creates the per-user RLS policies for `briefs` and
-  `interview_sessions`. It also revokes all `anon` access to both tables.
+- `007_add_auth_ownership_and_rls.sql` — adds `briefs.owner_user_id` (FK to `auth.users`,
+  corrected to `public.users` by `009`),
+  makes the legacy `owner_token_hash` nullable, and creates the per-user RLS policies for `briefs`
+  and `interview_sessions`. It also revokes all `anon` access to both tables.
 - `008_create_users_table.sql` — creates the `public.users` table (id, unique email, argon2id
   password_hash) for the custom email/password auth system. Only the service role can access it.
+- `009_fix_briefs_owner_user_id_fk.sql` — repoints `briefs.owner_user_id` at `public.users(id)`
+  (custom auth users), since Supabase Auth is removed from the app.
 
 RLS is enabled on `public.briefs` and `public.interview_sessions`. The backend accesses the database
 with the service role key (which bypasses RLS) and independently filters every query by the verified

@@ -1,7 +1,7 @@
 # Data Model
 
 This document describes the database schema of the delivered BriefReady application. It is derived from the
-SQL migrations in `backend/supabase/migrations/` (001–008) and from the repository code in
+SQL migrations in `backend/supabase/migrations/` (001–009) and from the repository code in
 `backend/src/db/supabase.js`. It does not connect to any database and does not modify anything.
 
 **Verification note:** table/column definitions below are taken from the migration files. JSONB column
@@ -96,7 +96,7 @@ Created by `001_create_briefs.sql`, extended by `002_add_version_column.sql`,
 | Column | Type | Constraints / defaults | Notes |
 | --- | --- | --- | --- |
 | `id` | UUID | PRIMARY KEY | Backend-generated UUID. |
-| `owner_user_id` | UUID | nullable for legacy rows, FK `auth.users(id)` ON DELETE CASCADE | Owner of the brief. Set from the verified access token only; never from request input. |
+| `owner_user_id` | UUID | nullable for legacy rows, FK `public.users(id)` ON DELETE CASCADE (fixed by `009`) | Owner of the brief. Set from the verified access token only; never from request input. |
 | `owner_token_hash` | TEXT | nullable (legacy) | Pre-account workspace token hash. Retained for auditability; no longer authenticates anyone. |
 | `client_label` | TEXT | nullable | Optional client label chosen by the freelancer. |
 | `original_request` | TEXT | NOT NULL | The verbatim original request message (immutable after creation). |

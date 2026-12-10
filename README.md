@@ -296,7 +296,7 @@ because client interview links are relative (`/interview/<token>`) and the clien
 .
 ├── backend/
 │   ├── src/            # Express app, routes, schemas, services, validators, db, training
-│   ├── supabase/migrations/  # SQL migrations 001–008 (007 = auth ownership + RLS)
+│   ├── supabase/migrations/  # SQL migrations 001–009 (007 = auth ownership + RLS)
 │   └── tests/          # Node test runner suite
 ├── frontend/
 │   ├── src/            # React app, components, API client, utils
