@@ -31,7 +31,7 @@ function repoWith(lessons) {
 
 test('D-06.1 the real knowledge library contains the required 90 unique lessons', () => {
   const raw = fs.readFileSync(
-    new URL('../../docs/knowledge_library/consolidated_lessons_v2.json', import.meta.url),
+    new URL('../../knowledge_library/consolidated_lessons_v2.json', import.meta.url),
     'utf8'
   );
   const library = JSON.parse(raw);

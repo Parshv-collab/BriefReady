@@ -12,6 +12,7 @@ export default function EditableBriefPanel({
   isSaving,
   saveStatus,
   error,
+  onOpenReport,
 }) {
   const editable = brief.editableBrief;
 
@@ -20,7 +21,6 @@ export default function EditableBriefPanel({
   const [deliverables, setDeliverables] = useState(editable.deliverables || []);
   const [clientLabel, setClientLabel] = useState(brief.clientLabel || '');
   const [outcomeNotes, setOutcomeNotes] = useState(brief.outcomeNotes || '');
-  const [appliedSuggestion, setAppliedSuggestion] = useState(false);
 
   useEffect(() => {
     setTitle(brief.editableBrief.title || '');
@@ -28,17 +28,15 @@ export default function EditableBriefPanel({
     setDeliverables(brief.editableBrief.deliverables || []);
     setClientLabel(brief.clientLabel || '');
     setOutcomeNotes(brief.outcomeNotes || '');
-    setAppliedSuggestion(false);
   }, [brief.id, brief.version]);
 
   const pendingSuggestions = editable.pendingSuggestions;
-  const hasPendingSuggestions =
-    pendingSuggestions && (pendingSuggestions.title || pendingSuggestions.summary);
+  const hasPendingSuggestions = Boolean(
+    pendingSuggestions && (pendingSuggestions.title || pendingSuggestions.summary)
+  );
 
   const handleDeliverableChange = (id, field, value) => {
-    setDeliverables((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, [field]: value } : d))
-    );
+    setDeliverables((prev) => prev.map((d) => (d.id === id ? { ...d, [field]: value } : d)));
   };
 
   const titleChanged = title.trim() !== (editable.title || '');
@@ -49,12 +47,7 @@ export default function EditableBriefPanel({
   const outcomeNotesChanged = (outcomeNotes.trim() || null) !== (brief.outcomeNotes || null);
 
   const hasChanges =
-    titleChanged ||
-    summaryChanged ||
-    deliverablesChanged ||
-    clientLabelChanged ||
-    outcomeNotesChanged ||
-    appliedSuggestion;
+    titleChanged || summaryChanged || deliverablesChanged || clientLabelChanged || outcomeNotesChanged;
 
   const handleSave = (event) => {
     event.preventDefault();
@@ -75,83 +68,44 @@ export default function EditableBriefPanel({
         ? brief.outcomeVerifiedAt || new Date().toISOString()
         : null;
     }
-    if (appliedSuggestion) {
-      payload.clearPendingSuggestions = true;
-    }
 
     onSaveBrief(payload);
   };
 
-  const handleApplySuggestion = (field) => {
-    if (!pendingSuggestions?.[field]) return;
-    if (field === 'title') setTitle(pendingSuggestions.title);
-    if (field === 'summary') setSummary(pendingSuggestions.summary);
-    setAppliedSuggestion(true);
-  };
-
-  const handleDismissSuggestions = () => {
-    onSaveBrief({
-      expectedVersion: brief.version,
-      clearPendingSuggestions: true,
-    });
-  };
-
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      {/* Pending AI Suggestions Requiring User Approval */}
+      {/* U-03: no duplicate local approval here; suggestions are approved in one canonical place. */}
       {hasPendingSuggestions && (
-        <section className="rounded-2xl border border-sky-200 bg-[#e8f4fe]/70 p-5 shadow-sm">
+        <section className="rounded-2xl border border-violet-400/30 bg-violet-500/10 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <span className="section-label text-sky-700">
-                AI Suggestions · Approval Required
-              </span>
-              <h3 className="mt-1 text-sm font-semibold text-slate-900">
-                Updated Title / Summary Suggested from Clarifications
+              <span className="section-label text-violet-300">Pending Interview Suggestions</span>
+              <h3 className="mt-1 text-sm font-semibold text-slate-100">
+                Updated title / summary suggested from the client interview
               </h3>
-              <p className="mt-0.5 text-xs text-slate-600">
-                Your manual edits were preserved. Review and apply or dismiss these suggestions.
+              <p className="mt-0.5 text-xs text-slate-400">
+                Your manual edits are preserved. Approve or reject these suggestions in the Final
+                Requirements Report — the single approval surface.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleDismissSuggestions}
-              disabled={isSaving}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Dismiss
-            </button>
+            {onOpenReport && (
+              <button type="button" onClick={onOpenReport} className="btn-secondary">
+                Review in Report
+              </button>
+            )}
           </div>
 
           <div className="mt-4 space-y-3">
             {pendingSuggestions.title && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                <div className="text-xs">
-                  <span className="section-label block text-[10px]">Suggested Title</span>
-                  <p className="mt-0.5 text-slate-900">{pendingSuggestions.title}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleApplySuggestion('title')}
-                  className="rounded-lg border border-sky-200 bg-[#e8f4fe] px-3 py-1.5 text-xs font-medium text-sky-900 hover:bg-sky-100"
-                >
-                  Use Title
-                </button>
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs">
+                <span className="section-label block text-[10px]">Suggested Title</span>
+                <p className="mt-0.5 text-slate-200">{pendingSuggestions.title}</p>
               </div>
             )}
             {pendingSuggestions.summary && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                <div className="max-w-xl text-xs">
-                  <span className="section-label block text-[10px]">Suggested Summary</span>
-                  <p className="mt-0.5 text-slate-900">{pendingSuggestions.summary}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleApplySuggestion('summary')}
-                  className="rounded-lg border border-sky-200 bg-[#e8f4fe] px-3 py-1.5 text-xs font-medium text-sky-900 hover:bg-sky-100"
-                >
-                  Use Summary
-                </button>
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs">
+                <span className="section-label block text-[10px]">Suggested Summary</span>
+                <p className="mt-0.5 text-slate-200">{pendingSuggestions.summary}</p>
               </div>
             )}
           </div>
@@ -159,21 +113,19 @@ export default function EditableBriefPanel({
       )}
 
       {/* Editable Brief Overview */}
-      <section className="glass-panel p-6 space-y-4">
+      <section className="glass-panel space-y-4 p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="section-label">Grounded Brief</span>
-            <h2 className="mt-1 text-lg font-semibold text-slate-900">
-              Editable Project Brief
-            </h2>
+            <h2 className="mt-1 text-lg font-semibold text-slate-100">Editable Project Brief</h2>
           </div>
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-mono text-slate-500">
+          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[11px] text-slate-400">
             v{brief.version}
           </span>
         </div>
 
         <div>
-          <label htmlFor="brief-title" className="mb-1 block text-xs font-medium text-slate-700">
+          <label htmlFor="brief-title" className="mb-1 block text-xs font-medium text-slate-300">
             Brief Title
           </label>
           <input
@@ -187,7 +139,7 @@ export default function EditableBriefPanel({
         </div>
 
         <div>
-          <label htmlFor="brief-summary" className="mb-1 block text-xs font-medium text-slate-700">
+          <label htmlFor="brief-summary" className="mb-1 block text-xs font-medium text-slate-300">
             Confirmed Scope Summary
           </label>
           <textarea
@@ -206,86 +158,110 @@ export default function EditableBriefPanel({
         <div className="mb-4 flex items-center justify-between gap-2">
           <div>
             <span className="section-label">Confirmed Scope Only</span>
-            <h2 className="mt-1 text-lg font-semibold text-slate-900">
-              Deliverables Checklist
-            </h2>
+            <h2 className="mt-1 text-lg font-semibold text-slate-100">Deliverables Checklist</h2>
           </div>
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
             {deliverables.length} Deliverables
           </span>
         </div>
 
         {deliverables.length === 0 ? (
-          <p className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-500">
+          <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs text-slate-400">
             No confirmed deliverables yet. Unclear or missing items remain excluded until confirmed.
           </p>
         ) : (
           <div className="space-y-3">
-            {deliverables.map((d) => (
-              <div key={d.id} className="glass-card p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
-                      Confirmed Requirement
-                    </span>
-                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] text-slate-600">
-                      {d.sourceType === 'client_clarification'
-                        ? 'Source: Client Clarification'
-                        : d.sourceType === 'ai_recommendation'
-                          ? 'Source: Approved AI Recommendation'
-                          : 'Source: Original Request'}
-                    </span>
+            {deliverables.map((d, index) => {
+              // F-05 / U-16: every deliverable field needs an associated label.
+              const titleId = `deliverable-title-${d.id}`;
+              const notesId = `deliverable-notes-${d.id}`;
+              return (
+                <div key={d.id} className="glass-card space-y-3 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                        Confirmed Requirement
+                      </span>
+                      <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] text-slate-400">
+                        {d.sourceType === 'client_clarification'
+                          ? 'Source: Client Clarification'
+                          : d.sourceType === 'ai_recommendation'
+                            ? 'Source: Approved AI Recommendation'
+                            : 'Source: Original Request'}
+                      </span>
+                    </div>
+
+                    <select
+                      aria-label={`Completion status for ${d.title}`}
+                      value={d.completionStatus}
+                      onChange={(e) =>
+                        handleDeliverableChange(d.id, 'completionStatus', e.target.value)
+                      }
+                      className="rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 focus:border-violet-400 focus:outline-none"
+                    >
+                      {Object.entries(COMPLETION_LABELS).map(([val, label]) => (
+                        <option key={val} value={val} className="bg-slate-900 text-slate-100">
+                          {label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
-                  <select
-                    aria-label={`Completion status for ${d.title}`}
-                    value={d.completionStatus}
-                    onChange={(e) =>
-                      handleDeliverableChange(d.id, 'completionStatus', e.target.value)
-                    }
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 focus:border-sky-400 focus:outline-none"
-                  >
-                    {Object.entries(COMPLETION_LABELS).map(([val, label]) => (
-                      <option key={val} value={val} className="bg-white text-slate-900">
-                        {label}
-                      </option>
-                    ))}
-                  </select>
+                  <div>
+                    <label
+                      htmlFor={titleId}
+                      className="mb-1 block text-[11px] font-medium text-slate-400"
+                    >
+                      Deliverable title {index + 1}
+                    </label>
+                    <input
+                      id={titleId}
+                      type="text"
+                      maxLength={200}
+                      value={d.title}
+                      onChange={(e) => handleDeliverableChange(d.id, 'title', e.target.value)}
+                      className="glass-input text-sm font-medium"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor={notesId}
+                      className="mb-1 block text-[11px] font-medium text-slate-400"
+                    >
+                      Delivery notes {index + 1} (optional)
+                    </label>
+                    <input
+                      id={notesId}
+                      type="text"
+                      maxLength={500}
+                      value={d.notes || ''}
+                      onChange={(e) => handleDeliverableChange(d.id, 'notes', e.target.value)}
+                      placeholder="Add delivery notes..."
+                      className="glass-input text-xs"
+                    />
+                  </div>
                 </div>
-
-                <input
-                  type="text"
-                  maxLength={200}
-                  value={d.title}
-                  onChange={(e) => handleDeliverableChange(d.id, 'title', e.target.value)}
-                  className="glass-input text-sm font-medium"
-                />
-
-                <input
-                  type="text"
-                  maxLength={500}
-                  value={d.notes || ''}
-                  onChange={(e) => handleDeliverableChange(d.id, 'notes', e.target.value)}
-                  placeholder="Add delivery notes..."
-                  className="glass-input text-xs"
-                />
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
 
       {/* Client History Label & Verified Outcome Notes */}
-      <section className="glass-panel p-6 space-y-4">
+      <section className="glass-panel space-y-4 p-6">
         <div>
           <span className="section-label">Client Record</span>
-          <h2 className="mt-1 text-lg font-semibold text-slate-900">
+          <h2 className="mt-1 text-lg font-semibold text-slate-100">
             Client Label &amp; Verified Outcome Notes
           </h2>
         </div>
 
         <div>
-          <label htmlFor="brief-client-label" className="mb-1 block text-xs font-medium text-slate-700">
+          <label
+            htmlFor="brief-client-label"
+            className="mb-1 block text-xs font-medium text-slate-300"
+          >
             Client / Project Label
           </label>
           <input
@@ -300,7 +276,7 @@ export default function EditableBriefPanel({
         </div>
 
         <div>
-          <label htmlFor="outcome-notes" className="mb-1 block text-xs font-medium text-slate-700">
+          <label htmlFor="outcome-notes" className="mb-1 block text-xs font-medium text-slate-300">
             Verified Outcome Notes
           </label>
           <textarea
@@ -317,15 +293,24 @@ export default function EditableBriefPanel({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <div className="text-xs">
             {saveStatus === 'saved' && (
-              <span className="font-medium text-emerald-700">Changes saved.</span>
+              <span role="status" className="font-medium text-emerald-300">
+                Changes saved.
+              </span>
             )}
-            {error && <span className="font-medium text-rose-700">{error}</span>}
+            {error && (
+              <span role="alert" className="font-medium text-rose-300">
+                {error}
+              </span>
+            )}
+            {!hasChanges && !error && !saveStatus && (
+              <span className="text-slate-500">No unsaved changes.</span>
+            )}
           </div>
 
           <button
             type="submit"
             disabled={isSaving || !hasChanges || !title.trim() || !summary.trim()}
-            className="rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-medium text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+            className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
           >
             {isSaving ? 'Saving...' : 'Save Brief Changes'}
           </button>

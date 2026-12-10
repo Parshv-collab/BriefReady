@@ -190,7 +190,7 @@ export async function retrieveRelevantLessons({
 
 /**
  * The production knowledge library contains 90 active, validated lessons
- * (docs/knowledge_library/consolidated_lessons_v2.json). Loading fewer is a partial
+ * (knowledge_library/consolidated_lessons_v2.json). Loading fewer is a partial
  * library and must fail closed rather than silently degrading every conversation (D-06).
  */
 export const EXPECTED_ACTIVE_LESSONS = 90;

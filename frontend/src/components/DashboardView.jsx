@@ -1,33 +1,35 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { getOutcomeFormState } from '../utils/uiHelpers.js';
+import { useDialogFocus } from '../hooks/useDialogFocus.js';
 
 export const PIPELINE_META = {
   new_project: {
     label: 'New Project',
-    badge: 'border-slate-200 bg-slate-100 text-slate-700',
+    badge: 'border-white/10 bg-white/5 text-slate-300',
   },
   awaiting_client: {
     label: 'Awaiting Client',
-    badge: 'border-sky-200 bg-sky-50 text-sky-700',
+    badge: 'border-sky-400/30 bg-sky-400/10 text-sky-300',
   },
   interview_in_progress: {
     label: 'Interview in Progress',
-    badge: 'border-amber-200 bg-amber-50 text-amber-700',
+    badge: 'border-amber-400/30 bg-amber-400/10 text-amber-300',
   },
   brief_ready: {
     label: 'Brief Ready for Review',
-    badge: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    badge: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300',
   },
   needs_attention: {
     label: 'Needs Attention',
-    badge: 'border-rose-200 bg-rose-50 text-rose-700',
+    badge: 'border-rose-400/30 bg-rose-400/10 text-rose-300',
   },
   converted: {
     label: 'Converted',
-    badge: 'border-emerald-300 bg-emerald-100 text-emerald-800',
+    badge: 'border-emerald-300/40 bg-emerald-400/15 text-emerald-200',
   },
   rejected: {
     label: 'Rejected',
-    badge: 'border-slate-300 bg-slate-200/80 text-slate-700',
+    badge: 'border-white/10 bg-white/10 text-slate-300',
   },
 };
 
@@ -48,6 +50,29 @@ const LINK_STATE_LABELS = {
   none: 'No Link',
 };
 
+const PIPELINE_COLORS = {
+  new_project: '#818cf8',
+  awaiting_client: '#60a5fa',
+  interview_in_progress: '#fbbf24',
+  brief_ready: '#34d399',
+  needs_attention: '#fb7185',
+  converted: '#22d3ee',
+  rejected: '#94a3b8',
+};
+
+function MetricCard({ label, value, sub, accent = 'text-violet-300', children }) {
+  return (
+    <div className="glass-panel relative overflow-hidden p-4">
+      <div className="flex items-start justify-between gap-2">
+        <span className="section-label text-[10px]">{label}</span>
+      </div>
+      <p className={`mt-2 text-2xl font-semibold tracking-tight ${accent}`}>{value}</p>
+      <p className="mt-1 text-[11px] text-slate-500">{sub}</p>
+      {children}
+    </div>
+  );
+}
+
 export default function DashboardView({
   dashboard,
   isLoading,
@@ -61,10 +86,13 @@ export default function DashboardView({
   const [searchQuery, setSearchQuery] = useState('');
   const [outcomeTarget, setOutcomeTarget] = useState(null);
   const [outcomeStatus, setOutcomeStatus] = useState('converted');
-  const [rejectionReason, setRejectionReason] = useState('budget_disagreement');
+  const [rejectionReason, setRejectionReason] = useState('');
   const [rejectionNote, setRejectionNote] = useState('');
+  const [legacyReasonMissing, setLegacyReasonMissing] = useState(false);
   const [isSavingOutcome, setIsSavingOutcome] = useState(false);
   const [outcomeError, setOutcomeError] = useState(null);
+  const outcomeDialogRef = useRef(null);
+  const outcomeFirstFieldRef = useRef(null);
 
   const overview = dashboard?.overview ?? {
     totalProjects: 0,
@@ -97,23 +125,64 @@ export default function DashboardView({
       }
       if (!q) return true;
       return (
-        (p.clientLabel || '').toLowerCase().includes(q) ||
-        (p.title || '').toLowerCase().includes(q)
+        (p.clientLabel || '').toLowerCase().includes(q) || (p.title || '').toLowerCase().includes(q)
       );
     });
   }, [projects, statusFilter, searchQuery]);
 
+  const pipelineMix = useMemo(() => {
+    const counts = new Map();
+    for (const project of projects) {
+      counts.set(project.pipelineStatus, (counts.get(project.pipelineStatus) || 0) + 1);
+    }
+    const total = projects.length;
+    let cursor = 0;
+    const segments = [];
+    for (const [key, count] of counts.entries()) {
+      const start = total ? (cursor / total) * 360 : 0;
+      cursor += count;
+      const end = total ? (cursor / total) * 360 : 0;
+      segments.push({
+        key,
+        count,
+        color: PIPELINE_COLORS[key] || '#a78bfa',
+        start,
+        end,
+      });
+    }
+    const gradient = segments.length
+      ? `conic-gradient(${segments
+          .map((s) => `${s.color} ${s.start}deg ${s.end}deg`)
+          .join(', ')})`
+      : 'conic-gradient(#1e293b 0deg 360deg)';
+    return { segments, gradient, total };
+  }, [projects]);
+
+  useDialogFocus({
+    isOpen: Boolean(outcomeTarget),
+    onClose: () => setOutcomeTarget(null),
+    containerRef: outcomeDialogRef,
+    initialFocusRef: outcomeFirstFieldRef,
+  });
+
   const openOutcomeModal = (project) => {
+    // F-13: never invent a rejection reason for a legacy inconsistent row.
+    const form = getOutcomeFormState(project);
     setOutcomeTarget(project);
-    setOutcomeStatus(project.outcomeStatus === 'rejected' ? 'rejected' : 'converted');
-    setRejectionReason(project.rejectionReason || 'budget_disagreement');
-    setRejectionNote(project.rejectionNote || '');
+    setOutcomeStatus(form.status);
+    setRejectionReason(form.rejectionReason);
+    setRejectionNote(form.rejectionNote);
+    setLegacyReasonMissing(form.missingRejectionReason);
     setOutcomeError(null);
   };
 
   const handleSaveOutcome = async (event) => {
     event.preventDefault();
     if (!outcomeTarget) return;
+    if (outcomeStatus === 'rejected' && !rejectionReason) {
+      setOutcomeError('Select a rejection reason before saving.');
+      return;
+    }
     setIsSavingOutcome(true);
     setOutcomeError(null);
     try {
@@ -144,30 +213,30 @@ export default function DashboardView({
   const maxFunnel = Math.max(1, ...funnelSteps.map((s) => s.value));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Header Row */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="section-label">Workspace Overview</span>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-            Client Pipeline &amp; Briefs
-          </h2>
+          <div className="mt-1 flex flex-wrap items-center gap-2.5">
+            <h2 className="text-2xl font-semibold tracking-tight text-white">
+              Client Pipeline &amp; Briefs
+            </h2>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              Live data
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-slate-400">
+            Track every brief from raw request to confirmed client outcome.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={isLoading}
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
-          >
+          <button type="button" onClick={onRefresh} disabled={isLoading} className="btn-secondary">
             {isLoading ? 'Refreshing...' : 'Refresh'}
           </button>
-          <button
-            type="button"
-            onClick={onNewProject}
-            className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-slate-800"
-          >
+          <button type="button" onClick={onNewProject} className="btn-primary">
             + New Project Request
           </button>
         </div>
@@ -176,75 +245,69 @@ export default function DashboardView({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700"
+          className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
         >
           {error}
         </div>
       )}
 
       {/* A. Overview Metrics (6 real stored KPIs) */}
-      <section className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="glass-panel p-4">
-          <span className="section-label block text-[10px]">Total Projects</span>
-          <p className="mt-2 text-2xl font-semibold text-slate-900">{overview.totalProjects}</p>
-          <p className="mt-1 text-[11px] text-slate-500">Submitted briefs</p>
-        </div>
-
-        <div className="glass-panel p-4">
-          <span className="section-label block text-[10px]">Links Created</span>
-          <p className="mt-2 text-2xl font-semibold text-slate-900">
-            {overview.interviewLinksCreated}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {overview.linksRevokedOrExpired} revoked / expired
-          </p>
-        </div>
-
-        <div className="glass-panel p-4">
-          <span className="section-label block text-[10px]">Links Used</span>
-          <p className="mt-2 text-2xl font-semibold text-slate-900">{overview.linksUsed}</p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {overview.linksOpened} opened by client
-          </p>
-        </div>
-
-        <div className="glass-panel p-4">
-          <span className="section-label block text-[10px]">Converted</span>
-          <p className="mt-2 text-2xl font-semibold text-emerald-600">
-            {overview.convertedClients}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">Confirmed clients</p>
-        </div>
-
-        <div className="glass-panel p-4">
-          <span className="section-label block text-[10px]">Rejected</span>
-          <p className="mt-2 text-2xl font-semibold text-slate-700">
-            {overview.rejectedProjects}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">Declined / lost</p>
-        </div>
-
-        <div className="glass-panel p-4">
-          <span className="section-label block text-[10px]">Conversion Rate</span>
-          <p className="mt-2 text-2xl font-semibold text-sky-600">
-            {overview.conversionRate !== null ? `${overview.conversionRate}%` : '—'}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {overview.decidedProjects > 0
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <MetricCard
+          label="Total Projects"
+          value={overview.totalProjects}
+          sub="Submitted briefs"
+          accent="text-white"
+        />
+        <MetricCard
+          label="Links Created"
+          value={overview.interviewLinksCreated}
+          sub={`${overview.linksRevokedOrExpired} revoked / expired`}
+          accent="text-indigo-300"
+        />
+        <MetricCard
+          label="Links Used"
+          value={overview.linksUsed}
+          sub={`${overview.linksOpened} opened by client`}
+          accent="text-sky-300"
+        />
+        <MetricCard
+          label="Converted"
+          value={overview.convertedClients}
+          sub="Confirmed clients"
+          accent="text-emerald-300"
+        />
+        <MetricCard
+          label="Rejected"
+          value={overview.rejectedProjects}
+          sub="Declined / lost"
+          accent="text-slate-200"
+        />
+        <MetricCard
+          label="Conversion Rate"
+          value={overview.conversionRate !== null ? `${overview.conversionRate}%` : '—'}
+          sub={
+            overview.decidedProjects > 0
               ? `Of ${overview.decidedProjects} decided`
-              : 'No decided outcomes yet'}
-          </p>
-        </div>
+              : 'No decided outcomes yet'
+          }
+          accent="text-cyan-300"
+        />
       </section>
 
-      {/* D & E. Conversion Funnel & Rejection Insights */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="glass-panel p-6 lg:col-span-7 space-y-4">
-          <div>
-            <span className="section-label">Conversion Insights</span>
-            <h3 className="mt-1 text-base font-semibold text-slate-900">
-              Client Progression Funnel
-            </h3>
+      {/* D & E. Conversion Funnel & Pipeline Mix */}
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="glass-panel space-y-4 p-6 xl:col-span-7">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <span className="section-label">Conversion Insights</span>
+              <h3 className="mt-1 text-base font-semibold text-white">
+                Client Progression Funnel
+              </h3>
+            </div>
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-slate-400">
+              All time
+            </span>
           </div>
 
           <div className="space-y-3">
@@ -253,12 +316,12 @@ export default function DashboardView({
               return (
                 <div key={step.label} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600">{step.label}</span>
-                    <span className="font-mono font-medium text-slate-800">{step.value}</span>
+                    <span className="text-slate-400">{step.label}</span>
+                    <span className="font-mono font-medium text-slate-200">{step.value}</span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
                     <div
-                      className="h-full rounded-full bg-sky-500 transition-all duration-300"
+                      className="h-full rounded-full bg-gradient-to-r from-violet-500 to-sky-400 transition-all duration-300"
                       style={{ width: `${step.value > 0 ? Math.max(4, widthPct) : 0}%` }}
                     />
                   </div>
@@ -268,59 +331,118 @@ export default function DashboardView({
           </div>
         </div>
 
-        <div className="glass-panel p-6 lg:col-span-5 space-y-4">
+        <div className="glass-panel space-y-4 p-6 xl:col-span-5">
           <div>
-            <span className="section-label">Rejection Insights</span>
-            <h3 className="mt-1 text-base font-semibold text-slate-900">
-              Recorded Loss Reasons
-            </h3>
+            <span className="section-label">Pipeline Mix</span>
+            <h3 className="mt-1 text-base font-semibold text-white">Projects by Stage</h3>
           </div>
 
-          {rejectionBreakdown.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-xs text-slate-500">
-              No rejected projects recorded yet. When a project is marked rejected, its reason will be tracked here.
+          <div className="flex flex-col items-center gap-5 sm:flex-row">
+            <div
+              className="relative flex h-36 w-36 shrink-0 items-center justify-center rounded-full"
+              style={{ background: pipelineMix.gradient }}
+              role="img"
+              aria-label={`Pipeline distribution across ${pipelineMix.total} projects`}
+            >
+              <div className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-[#0a1424]">
+                <span className="text-xl font-semibold text-white">{pipelineMix.total}</span>
+                <span className="text-[10px] uppercase tracking-wider text-slate-500">
+                  Projects
+                </span>
+              </div>
             </div>
-          ) : (
-            <div className="space-y-2.5">
-              {rejectionBreakdown.map((entry) => (
-                <div
-                  key={entry.reason}
-                  className="glass-card flex items-center justify-between px-4 py-2.5 text-xs"
-                >
-                  <span className="text-slate-700">
-                    {REJECTION_REASON_LABELS[entry.reason] || entry.reason}
-                  </span>
-                  <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-slate-700">
-                    {entry.count}
-                  </span>
-                </div>
-              ))}
+
+            <ul className="w-full space-y-1.5">
+              {pipelineMix.segments.length === 0 ? (
+                <li className="text-xs text-slate-500">No projects yet.</li>
+              ) : (
+                pipelineMix.segments.map((segment) => (
+                  <li
+                    key={segment.key}
+                    className="flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="flex min-w-0 items-center gap-2 text-slate-300">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: segment.color }}
+                      />
+                      <span className="truncate">
+                        {PIPELINE_META[segment.key]?.label || segment.key}
+                      </span>
+                    </span>
+                    <span className="font-mono text-slate-400">{segment.count}</span>
+                  </li>
+                ))
+              )}
+            </ul>
+          </div>
+
+          <div className="border-t border-white/10 pt-4">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-slate-400">Recorded loss reasons</span>
+              <span className="font-mono text-slate-300">{overview.rejectedProjects}</span>
             </div>
-          )}
+            {rejectionBreakdown.length === 0 ? (
+              <p className="mt-2 text-[11px] text-slate-500">
+                No rejected projects recorded yet. When a project is marked rejected, its reason
+                will be tracked here.
+              </p>
+            ) : (
+              <ul className="mt-2 space-y-1.5">
+                {rejectionBreakdown.map((entry) => (
+                  <li
+                    key={entry.reason}
+                    className="flex items-center justify-between gap-2 text-[11px]"
+                  >
+                    <span className="text-slate-400">
+                      {REJECTION_REASON_LABELS[entry.reason] || entry.reason}
+                    </span>
+                    <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-slate-300">
+                      {entry.count}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </section>
 
       {/* B & C. Project Pipeline & Activity List */}
-      <section className="glass-panel p-6 space-y-5">
+      <section className="glass-panel space-y-5 p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="section-label">Project Pipeline</span>
-            <h3 className="mt-1 text-base font-semibold text-slate-900">
+            <h3 className="mt-1 text-base font-semibold text-white">
               Projects ({filteredProjects.length})
             </h3>
           </div>
 
-          <div className="w-full sm:w-64">
+          <div className="relative w-full sm:w-72">
             <label htmlFor="dashboard-search" className="sr-only">
               Search projects
             </label>
+            <svg
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.8}
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"
+              />
+            </svg>
             <input
               id="dashboard-search"
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search client or project..."
-              className="glass-input text-xs"
+              className="glass-input pl-9 text-xs"
             />
           </div>
         </div>
@@ -337,10 +459,11 @@ export default function DashboardView({
               key={pill.key}
               type="button"
               onClick={() => setStatusFilter(pill.key)}
+              aria-pressed={statusFilter === pill.key}
               className={`rounded-xl border px-3 py-1.5 text-[11px] font-medium transition ${
                 statusFilter === pill.key
                   ? 'glow-active'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  : 'border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200'
               }`}
             >
               {pill.label}
@@ -349,35 +472,32 @@ export default function DashboardView({
         </div>
 
         {filteredProjects.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-8 text-center space-y-3">
-            <p className="text-sm text-slate-600">
+          <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-8 text-center">
+            <p className="text-sm text-slate-300">
               {projects.length === 0
                 ? 'No projects in this workspace yet.'
                 : 'No projects match the current filter.'}
             </p>
             {projects.length === 0 && (
-              <button
-                type="button"
-                onClick={onNewProject}
-                className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800"
-              >
+              <button type="button" onClick={onNewProject} className="btn-primary">
                 Create Your First Project Brief
               </button>
             )}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {filteredProjects.map((project) => {
-              const pMeta =
-                PIPELINE_META[project.pipelineStatus] || PIPELINE_META.new_project;
+              const pMeta = PIPELINE_META[project.pipelineStatus] || PIPELINE_META.new_project;
+              const inconsistentRejection =
+                project.outcomeStatus === 'rejected' && !project.rejectionReason;
               return (
                 <article
                   key={project.id}
                   className="glass-card flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between"
                 >
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-medium text-sky-700">
+                      <span className="text-xs font-medium text-violet-300">
                         {project.clientLabel || 'Unlabeled Client'}
                       </span>
                       <span
@@ -385,28 +505,30 @@ export default function DashboardView({
                       >
                         {pMeta.label}
                       </span>
-                      <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10px] text-slate-500">
+                      <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] text-slate-400">
                         {LINK_STATE_LABELS[project.linkState] || 'No Link'}
                       </span>
                     </div>
 
-                    <h4 className="truncate text-sm font-semibold text-slate-900">
+                    <h4 className="truncate text-sm font-semibold text-slate-100">
                       {project.title}
                     </h4>
 
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                      <span>Created {new Date(project.createdAt).toLocaleDateString()}</span>
                       <span>
-                        Created {new Date(project.createdAt).toLocaleDateString()}
-                      </span>
-                      <span>
-                        Last activity{' '}
-                        {new Date(project.lastActivityAt).toLocaleDateString()}
+                        Last activity {new Date(project.lastActivityAt).toLocaleDateString()}
                       </span>
                       {project.outcomeStatus === 'rejected' && project.rejectionReason && (
-                        <span className="text-rose-600">
+                        <span className="text-rose-300">
                           Reason:{' '}
                           {REJECTION_REASON_LABELS[project.rejectionReason] ||
                             project.rejectionReason}
+                        </span>
+                      )}
+                      {inconsistentRejection && (
+                        <span className="text-amber-300">
+                          Rejected without a recorded reason
                         </span>
                       )}
                     </div>
@@ -416,14 +538,14 @@ export default function DashboardView({
                     <button
                       type="button"
                       onClick={() => openOutcomeModal(project)}
-                      className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="btn-secondary"
                     >
                       {project.outcomeStatus ? 'Edit Outcome' : 'Record Outcome'}
                     </button>
                     <button
                       type="button"
                       onClick={() => onOpenProject(project.id)}
-                      className="rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+                      className="btn-primary"
                     >
                       Open Brief
                     </button>
@@ -437,55 +559,90 @@ export default function DashboardView({
 
       {/* Outcome / Rejection Modal */}
       {outcomeTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4 backdrop-blur-sm">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+          onClick={() => setOutcomeTarget(null)}
+        >
           <form
+            ref={outcomeDialogRef}
             onSubmit={handleSaveOutcome}
-            className="glass-panel w-full max-w-md p-6 space-y-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="outcome-dialog-title"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+            className="glass-panel w-full max-w-md space-y-4 p-6 outline-none"
           >
             <div>
               <span className="section-label">Project Outcome</span>
-              <h3 className="mt-1 text-lg font-semibold text-slate-900">
+              <h3 id="outcome-dialog-title" className="mt-1 text-lg font-semibold text-white">
                 {outcomeTarget.title}
               </h3>
             </div>
 
-            <div className="flex gap-2">
-              {[
-                { val: 'converted', label: 'Converted to Client' },
-                { val: 'rejected', label: 'Rejected / Lost' },
-              ].map((opt) => (
-                <button
-                  key={opt.val}
-                  type="button"
-                  onClick={() => setOutcomeStatus(opt.val)}
-                  className={`flex-1 rounded-xl border px-3 py-2 text-xs font-medium transition ${
-                    outcomeStatus === opt.val
-                      ? 'glow-active'
-                      : 'border-slate-200 bg-white text-slate-600'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            {legacyReasonMissing && (
+              <div
+                role="alert"
+                className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-xs text-amber-200"
+              >
+                This project is marked rejected but has no recorded reason. Select a reason below
+                to repair the record — no value has been pre-filled for you.
+              </div>
+            )}
+
+            <fieldset className="space-y-2">
+              <legend className="sr-only">Project outcome</legend>
+              <div className="flex gap-2">
+                {[
+                  { val: 'converted', label: 'Converted to Client' },
+                  { val: 'rejected', label: 'Rejected / Lost' },
+                ].map((opt) => (
+                  <label
+                    key={opt.val}
+                    className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                      outcomeStatus === opt.val
+                        ? 'border-violet-400/60 bg-violet-500/20 text-violet-100'
+                        : 'border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]'
+                    }`}
+                  >
+                    <input
+                      ref={opt.val === 'converted' ? outcomeFirstFieldRef : undefined}
+                      type="radio"
+                      name="outcomeStatus"
+                      value={opt.val}
+                      checked={outcomeStatus === opt.val}
+                      onChange={() => setOutcomeStatus(opt.val)}
+                      className="h-3.5 w-3.5 accent-violet-500"
+                    />
+                    {opt.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             {outcomeStatus === 'rejected' && (
               <div className="space-y-3">
                 <div>
                   <label
                     htmlFor="rejection-reason"
-                    className="mb-1 block text-xs font-medium text-slate-700"
+                    className="mb-1 block text-xs font-medium text-slate-300"
                   >
                     Rejection Reason
                   </label>
                   <select
                     id="rejection-reason"
                     value={rejectionReason}
-                    onChange={(e) => setRejectionReason(e.target.value)}
+                    onChange={(e) => {
+                      setRejectionReason(e.target.value);
+                      if (e.target.value) setLegacyReasonMissing(false);
+                    }}
                     className="glass-input text-xs"
                   >
+                    <option value="" disabled>
+                      Select a reason...
+                    </option>
                     {Object.entries(REJECTION_REASON_LABELS).map(([val, label]) => (
-                      <option key={val} value={val}>
+                      <option key={val} value={val} className="bg-slate-900 text-slate-100">
                         {label}
                       </option>
                     ))}
@@ -495,7 +652,7 @@ export default function DashboardView({
                 <div>
                   <label
                     htmlFor="rejection-note"
-                    className="mb-1 block text-xs font-medium text-slate-700"
+                    className="mb-1 block text-xs font-medium text-slate-300"
                   >
                     Short Explanation (Optional)
                   </label>
@@ -513,21 +670,25 @@ export default function DashboardView({
             )}
 
             {outcomeError && (
-              <p className="text-xs text-rose-600">{outcomeError}</p>
+              <p role="alert" className="text-xs text-rose-300">
+                {outcomeError}
+              </p>
             )}
 
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setOutcomeTarget(null)}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs text-slate-600"
+                className="btn-secondary"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={isSavingOutcome}
-                className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                disabled={
+                  isSavingOutcome || (outcomeStatus === 'rejected' && !rejectionReason)
+                }
+                className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {isSavingOutcome ? 'Saving...' : 'Save Outcome'}
               </button>

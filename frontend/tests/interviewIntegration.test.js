@@ -15,6 +15,10 @@ import {
   saveInterviewUrlForBrief,
   submitPublicInterviewAnswer,
 } from '../src/api/briefsApi.js';
+import {
+  getInterviewResponseNotice,
+  resolveInterviewUrlFromResponse,
+} from '../src/utils/uiHelpers.js';
 
 function createMemoryStorage() {
   const map = new Map();
@@ -389,6 +393,38 @@ test('Phase B: link creation, regeneration, one-question-at-a-time client flow, 
     assert.equal(dash.overview.conversionRate, 100);
     assert.equal(dash.funnel.freelancerReviewed, 1);
     assert.equal(dash.funnel.converted, 1);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('F-01/F-02: reuse response keeps the cached link and reports reuse', async () => {
+  globalThis.window = { localStorage: createMemoryStorage() };
+  const srv = await startPhaseBServer();
+
+  try {
+    const brief = await analyzeRequest({ originalRequest: sampleRequest });
+
+    const created = await createInterviewSession(brief.id);
+    assert.match(created.interviewUrl, /^\/interview\//);
+    saveInterviewUrlForBrief(brief.id, created.interviewUrl);
+    const cached = getSavedInterviewUrlForBrief(brief.id);
+    assert.equal(cached, created.interviewUrl);
+
+    // R2-F2: an explicit reuse must not revoke or replace the open session.
+    const reused = await createInterviewSession(brief.id, { regenerate: false });
+    assert.equal(reused.session.id, created.session.id);
+    assert.equal(reused.interviewUrl, undefined);
+
+    // The frontend must keep the cached URL rather than overwriting it with undefined.
+    const resolved = resolveInterviewUrlFromResponse(reused, cached);
+    assert.equal(resolved, cached);
+    assert.equal(getSavedInterviewUrlForBrief(brief.id), cached);
+    assert.match(getInterviewResponseNotice(reused), /reused/i);
+
+    // The reused token is still the active public interview.
+    const publicState = await getPublicInterview(created.interviewUrl.replace('/interview/', ''));
+    assert.equal(publicState.turnNumber, 1);
   } finally {
     await srv.close();
   }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getIntakeLengthHint } from '../utils/uiHelpers.js';
 
 const EMPTY_CONTEXT = {
   projectType: '',
@@ -40,17 +41,18 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
 
   const charCount = originalRequest.length;
   const isValidLength = originalRequest.trim().length >= 10 && charCount <= 8000;
+  const lengthHint = getIntakeLengthHint(originalRequest);
 
   return (
     <div className="mx-auto max-w-2xl min-h-[calc(100vh-7rem)] flex flex-col justify-center py-6 space-y-6">
       <div className="text-center space-y-2">
-        <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+        <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
           Start a new{' '}
-          <span className="bg-gradient-to-r from-sky-500 to-indigo-500 bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-violet-400 via-indigo-400 to-sky-400 bg-clip-text text-transparent">
             client brief
           </span>
         </h2>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-slate-400">
           Paste the client&apos;s raw request below. BriefReady extracts verified facts and prepares a client interview.
         </p>
       </div>
@@ -67,24 +69,40 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
             value={originalRequest}
             onChange={(e) => setOriginalRequest(e.target.value)}
             placeholder="Paste your client's email, message, or project notes here..."
-            className="w-full resize-y bg-transparent text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none"
+            aria-describedby="original-request-help"
+            className="w-full resize-y bg-transparent text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 focus:outline-none"
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <div className="space-y-1">
+            <p id="original-request-help" className="text-[11px] text-slate-500">
+              Between 10 and 8,000 characters. A clear, complete request gives the best analysis.
+            </p>
+            {lengthHint && (
+              <p role="status" className="text-[11px] text-amber-300">
+                {lengthHint}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowContext((v) => !v)}
+                aria-expanded={showContext}
+                aria-controls="intake-context-panel"
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
                   showContext
-                    ? 'border-sky-200 bg-[#e8f4fe] text-sky-900'
-                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    ? 'border-violet-400/40 bg-violet-500/15 text-violet-200'
+                    : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
                 }`}
               >
-                <span>{showContext ? '−' : '+'}</span>
-                <span>Intake Details</span>
+                <span aria-hidden="true">{showContext ? '−' : '+'}</span>
+                <span>
+                  {showContext ? 'Hide optional intake context' : 'Show optional intake context'}
+                </span>
               </button>
-              <span className={`text-[11px] ${charCount > 8000 ? 'text-rose-600' : 'text-slate-400'}`}>
+              <span className={`text-[11px] ${charCount > 8000 ? 'text-rose-400' : 'text-slate-500'}`}>
                 {charCount} / 8,000
               </span>
             </div>
@@ -93,7 +111,7 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
               type="submit"
               disabled={!isValidLength || isAnalyzing}
               aria-label="Analyze Request"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+              className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isAnalyzing ? (
                 <>
@@ -113,7 +131,7 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
         {error && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700"
+            className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
           >
             <p className="font-semibold">Analysis Error</p>
             <p className="mt-0.5">{error}</p>
@@ -122,19 +140,19 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
 
         {/* Expandable Contextual Intake Card */}
         {showContext && (
-          <section className="glass-panel p-5 space-y-4">
+          <section id="intake-context-panel" className="glass-panel p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <span className="section-label">Optional Intake Context</span>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Stored separately from original-request evidence and never treated as confirmed scope on its own.
+                <p className="mt-0.5 text-xs text-slate-400">
+                  Add budget, timing, audience, and goals if you have them. Stored separately from original-request evidence and never treated as confirmed scope on its own.
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="client-label" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="client-label" className="mb-1 block text-xs font-medium text-slate-300">
                   Client / Project Label
                 </label>
                 <input
@@ -149,7 +167,7 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
               </div>
 
               <div>
-                <label htmlFor="project-type" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="project-type" className="mb-1 block text-xs font-medium text-slate-300">
                   Project Type
                 </label>
                 <input
@@ -164,7 +182,7 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
               </div>
 
               <div>
-                <label htmlFor="budget" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="budget" className="mb-1 block text-xs font-medium text-slate-300">
                   Stated Budget
                 </label>
                 <input
@@ -179,7 +197,7 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
               </div>
 
               <div>
-                <label htmlFor="deadline" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="deadline" className="mb-1 block text-xs font-medium text-slate-300">
                   Target Deadline
                 </label>
                 <input
@@ -194,7 +212,7 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
               </div>
 
               <div>
-                <label htmlFor="target-audience" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="target-audience" className="mb-1 block text-xs font-medium text-slate-300">
                   Target Audience
                 </label>
                 <input
@@ -209,7 +227,7 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
               </div>
 
               <div>
-                <label htmlFor="main-objective" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="main-objective" className="mb-1 block text-xs font-medium text-slate-300">
                   Main Objective
                 </label>
                 <input
@@ -226,7 +244,7 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="existing-materials" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="existing-materials" className="mb-1 block text-xs font-medium text-slate-300">
                   Existing Materials
                 </label>
                 <input
@@ -241,7 +259,7 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
               </div>
 
               <div>
-                <label htmlFor="additional-notes" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="additional-notes" className="mb-1 block text-xs font-medium text-slate-300">
                   Additional Notes
                 </label>
                 <input
@@ -266,13 +284,13 @@ export default function IntakeWorkspace({ onAnalyze, isAnalyzing, error }) {
             key={idx}
             type="button"
             onClick={() => setOriginalRequest(example)}
-            className="glass-panel relative overflow-hidden flex flex-col justify-between p-4 text-left text-xs leading-relaxed text-slate-600 transition duration-200 hover:-translate-y-0.5 hover:bg-white/80 hover:shadow-[0_18px_40px_-10px_rgba(15,23,42,0.16),0_0_0_1px_rgba(15,23,42,0.06)]"
+            className="glass-card relative flex flex-col justify-between overflow-hidden p-4 text-left text-xs leading-relaxed text-slate-400 transition duration-200 hover:-translate-y-0.5 hover:border-violet-400/30 hover:text-slate-200"
           >
             <span>{example}</span>
-            <span className="mt-3 self-end text-slate-400">↑</span>
+            <span className="mt-3 self-end text-violet-300">↑</span>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-4 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-sky-300/70 via-indigo-300/70 to-pink-300/70"
+              className="pointer-events-none absolute inset-x-4 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-violet-400/70 via-indigo-400/70 to-sky-400/70"
             />
           </button>
         ))}

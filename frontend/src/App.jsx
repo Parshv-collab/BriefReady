@@ -21,6 +21,12 @@ import InterviewPanel from './components/InterviewPanel.jsx';
 import EditableBriefPanel from './components/EditableBriefPanel.jsx';
 import HistoryDrawer from './components/HistoryDrawer.jsx';
 import ClientInterviewPage from './components/ClientInterviewPage.jsx';
+import {
+  getInterviewResponseNotice,
+  getOutcomeErrorMessage,
+  resolveDisplayedInterviewUrl,
+  resolveInterviewUrlFromResponse,
+} from './utils/uiHelpers.js';
 
 function getInterviewTokenFromPath() {
   if (typeof window === 'undefined') return null;
@@ -55,6 +61,12 @@ function FreelancerWorkspace() {
   const [interviewLoading, setInterviewLoading] = useState(false);
   const [interviewGenerating, setInterviewGenerating] = useState(false);
   const [interviewError, setInterviewError] = useState(null);
+  const [interviewNotice, setInterviewNotice] = useState(null);
+
+  // F-03: errors raised from report-tab actions must render on the report tab.
+  const [reportError, setReportError] = useState(null);
+  // F-10: a failed brief open must produce visible feedback.
+  const [openBriefError, setOpenBriefError] = useState(null);
 
   const [isSavingBrief, setIsSavingBrief] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
@@ -98,13 +110,22 @@ function FreelancerWorkspace() {
   const loadInterviewForBrief = async (briefId) => {
     setInterviewLoading(true);
     setInterviewError(null);
-    setInterviewUrl(getSavedInterviewUrlForBrief(briefId));
+    setInterviewNotice(null);
+    // F-04: do not restore a cached link until the session is known to be open.
+    setInterviewUrl(null);
     try {
       const data = await getInterviewSession(briefId);
       setInterviewSession(data.session);
+      setInterviewUrl(
+        resolveDisplayedInterviewUrl({
+          savedUrl: getSavedInterviewUrlForBrief(briefId),
+          session: data.session,
+        })
+      );
     } catch (err) {
       if (err.status === 404) {
         setInterviewSession(null);
+        setInterviewUrl(null);
       } else {
         setInterviewError(err.message);
       }
@@ -115,15 +136,22 @@ function FreelancerWorkspace() {
 
   const handleOpenBriefById = async (id, initialTab = 'report') => {
     setHistoryError(null);
-    const fetched = await getBrief(id);
-    setActiveBrief(fetched);
-    setVersionConflict(false);
-    setSaveStatus(null);
-    setSaveError(null);
-    setActiveView('workspace');
-    setWorkspaceTab(initialTab);
-    setHistoryOpen(false);
-    await loadInterviewForBrief(id);
+    setOpenBriefError(null);
+    try {
+      const fetched = await getBrief(id);
+      setActiveBrief(fetched);
+      setVersionConflict(false);
+      setSaveStatus(null);
+      setSaveError(null);
+      setReportError(null);
+      setActiveView('workspace');
+      setWorkspaceTab(initialTab);
+      setHistoryOpen(false);
+      await loadInterviewForBrief(id);
+    } catch (err) {
+      setOpenBriefError(err.message);
+      setHistoryError(err.message);
+    }
   };
 
   const handleAnalyze = async (payload) => {
@@ -135,6 +163,9 @@ function FreelancerWorkspace() {
     setInterviewSession(null);
     setInterviewUrl(null);
     setInterviewError(null);
+    setInterviewNotice(null);
+    setReportError(null);
+    setOpenBriefError(null);
     try {
       const created = await analyzeRequest(payload);
       setActiveBrief(created);
@@ -152,11 +183,17 @@ function FreelancerWorkspace() {
     if (!activeBrief) return;
     setInterviewGenerating(true);
     setInterviewError(null);
+    setInterviewNotice(null);
     try {
       const data = await createInterviewSession(activeBrief.id, options);
       setInterviewSession(data.session);
-      setInterviewUrl(data.interviewUrl);
-      saveInterviewUrlForBrief(activeBrief.id, data.interviewUrl);
+      // F-01: a reuse response has no interviewUrl; never erase the cached link.
+      const nextUrl = resolveInterviewUrlFromResponse(data, interviewUrl);
+      setInterviewUrl(nextUrl);
+      if (data.interviewUrl) {
+        saveInterviewUrlForBrief(activeBrief.id, data.interviewUrl);
+      }
+      setInterviewNotice(getInterviewResponseNotice(data));
       loadDashboard();
     } catch (err) {
       setInterviewError(err.message);
@@ -169,6 +206,7 @@ function FreelancerWorkspace() {
     if (!activeBrief) return false;
     setIsSavingBrief(true);
     setSaveError(null);
+    setReportError(null);
     setVersionConflict(false);
     try {
       const updated = await patchBrief(activeBrief.id, {
@@ -182,7 +220,8 @@ function FreelancerWorkspace() {
       if (err.status === 409) {
         setVersionConflict(true);
       }
-      setInterviewError(err.message);
+      // F-03: surface the failure in the report tab, where the action happened.
+      setReportError(err.message);
       return false;
     } finally {
       setIsSavingBrief(false);
@@ -191,12 +230,14 @@ function FreelancerWorkspace() {
 
   const handleRejectSuggestion = async (rejectedKey) => {
     if (!activeBrief) return false;
+    setReportError(null);
     setInterviewError(null);
     try {
       const data = await rejectInterviewSuggestion(activeBrief.id, rejectedKey);
       setInterviewSession(data.session);
       return true;
     } catch (err) {
+      setReportError(err.message);
       setInterviewError(err.message);
       return false;
     }
@@ -224,15 +265,24 @@ function FreelancerWorkspace() {
   };
 
   const handleUpdateDashboardOutcome = async (briefId, outcomePayload) => {
-    const latest = await getBrief(briefId);
-    const updated = await patchBrief(briefId, {
-      expectedVersion: latest.version,
-      ...outcomePayload,
-    });
-    if (activeBrief?.id === briefId) {
-      setActiveBrief(updated);
+    // F-14: handle version conflicts and unexpected failures like handleSaveBrief.
+    try {
+      const latest = await getBrief(briefId);
+      const updated = await patchBrief(briefId, {
+        expectedVersion: latest.version,
+        ...outcomePayload,
+      });
+      if (activeBrief?.id === briefId) {
+        setActiveBrief(updated);
+      }
+      setVersionConflict(false);
+      await loadDashboard();
+    } catch (err) {
+      if (err.status === 409) {
+        setVersionConflict(true);
+      }
+      throw new Error(getOutcomeErrorMessage(err));
     }
-    await loadDashboard();
   };
 
   const handleReloadActiveBrief = async () => {
@@ -273,12 +323,54 @@ function FreelancerWorkspace() {
       hasActiveBrief={Boolean(activeBrief)}
       onSelectDashboard={() => {
         setActiveView('dashboard');
+        setOpenBriefError(null);
         loadDashboard();
       }}
-      onSelectNew={() => setActiveView('intake')}
+      onSelectNew={() => {
+        setActiveView('intake');
+        setOpenBriefError(null);
+      }}
       onSelectWorkspace={() => setActiveView('workspace')}
       onToggleHistory={handleOpenHistory}
     >
+      {versionConflict && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-5 py-3.5 text-xs text-amber-200"
+        >
+          <div>
+            <p className="font-semibold">Version conflict (HTTP 409)</p>
+            <p className="mt-0.5 text-amber-200/80">
+              This brief was updated elsewhere. Reload the latest version before saving to avoid overwriting newer changes.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleReloadActiveBrief}
+            disabled={isReloading || !activeBrief}
+            className="rounded-xl border border-amber-300/40 bg-white/10 px-3.5 py-2 text-xs font-medium text-amber-100 hover:bg-white/15 disabled:opacity-50"
+          >
+            {isReloading ? 'Reloading...' : 'Reload Latest Brief'}
+          </button>
+        </div>
+      )}
+
+      {openBriefError && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/30 bg-rose-400/10 px-5 py-3.5 text-xs text-rose-200"
+        >
+          <p>{openBriefError}</p>
+          <button
+            type="button"
+            onClick={() => setOpenBriefError(null)}
+            className="rounded-lg border border-rose-300/30 bg-white/5 px-3 py-1.5 font-medium text-rose-100 hover:bg-white/10"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {activeView === 'dashboard' && (
         <DashboardView
           dashboard={dashboard}
@@ -303,35 +395,13 @@ function FreelancerWorkspace() {
 
       {activeView === 'workspace' && activeBrief && (
         <div className="space-y-6">
-          {versionConflict && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-xs text-amber-900"
-            >
-              <div>
-                <p className="font-semibold">Version Conflict (HTTP 409)</p>
-                <p className="mt-0.5 text-amber-800">
-                  This brief was updated elsewhere. Reload the latest version before saving to avoid overwriting newer changes.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleReloadActiveBrief}
-                disabled={isReloading}
-                className="rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
-              >
-                {isReloading ? 'Reloading...' : 'Reload Latest Brief'}
-              </button>
-            </div>
-          )}
-
           {/* Workspace Sub-Navigation */}
           <div className="glass-panel flex flex-wrap items-center justify-between gap-4 p-4">
             <div>
               <span className="section-label">
                 {activeBrief.clientLabel || 'Active Project Brief'}
               </span>
-              <h2 className="mt-0.5 text-lg font-semibold text-slate-900">
+              <h2 className="mt-0.5 text-lg font-semibold text-slate-100">
                 {activeBrief.editableBrief?.title}
               </h2>
             </div>
@@ -347,10 +417,11 @@ function FreelancerWorkspace() {
                   key={tab.key}
                   type="button"
                   onClick={() => setWorkspaceTab(tab.key)}
+                  aria-current={workspaceTab === tab.key ? 'page' : undefined}
                   className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition ${
                     workspaceTab === tab.key
                       ? 'glow-active'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/20 hover:bg-white/[0.06] hover:text-slate-200'
                   }`}
                 >
                   {tab.label}
@@ -374,6 +445,7 @@ function FreelancerWorkspace() {
               onRejectSuggestion={handleRejectSuggestion}
               onOpenTranscript={() => setWorkspaceTab('interview')}
               onOpenEditor={() => setWorkspaceTab('brief')}
+              error={reportError}
             />
           )}
 
@@ -386,10 +458,10 @@ function FreelancerWorkspace() {
               isGenerating={interviewGenerating}
               isSavingApproval={isSavingBrief}
               error={interviewError}
+              notice={interviewNotice}
               onCreateOrRegenerate={handleCreateOrRegenerateInterview}
               onRefresh={() => loadInterviewForBrief(activeBrief.id)}
-              onApproveSuggestion={handleApproveSuggestion}
-              onRejectSuggestion={handleRejectSuggestion}
+              onOpenReport={() => setWorkspaceTab('report')}
             />
           )}
 
@@ -408,6 +480,7 @@ function FreelancerWorkspace() {
               isSaving={isSavingBrief}
               saveStatus={saveStatus}
               error={saveError}
+              onOpenReport={() => setWorkspaceTab('report')}
             />
           )}
         </div>

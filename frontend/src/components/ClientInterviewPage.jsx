@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  getPublicInterview,
-  submitPublicInterviewAnswer,
-} from '../api/briefsApi.js';
+import { getPublicInterview, submitPublicInterviewAnswer } from '../api/briefsApi.js';
+import { formatInterviewStep } from '../utils/uiHelpers.js';
 
 export default function ClientInterviewPage({ token }) {
   const [interview, setInterview] = useState(null);
@@ -66,62 +64,83 @@ export default function ClientInterviewPage({ token }) {
   };
 
   const isFinished =
-    interview?.status === 'completed' ||
-    interview?.status === 'needs_freelancer_review';
+    interview?.status === 'completed' || interview?.status === 'needs_freelancer_review';
+
+  const maxTurns = interview?.maxTurns;
+  const turnNumber = interview?.turnNumber;
+  const progressPct =
+    !isFinished && maxTurns > 0 ? Math.min(100, Math.round((turnNumber / maxTurns) * 100)) : 0;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="relative min-h-screen overflow-hidden">
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        <div className="absolute -left-40 -top-40 h-[32rem] w-[32rem] rounded-full bg-sky-500/10 blur-3xl" />
+        <div className="absolute -right-32 top-0 h-[30rem] w-[30rem] rounded-full bg-violet-500/10 blur-3xl" />
+      </div>
+
       {/* Minimal Client Header (No Freelancer Nav or History) */}
-      <header className="border-b border-slate-200/80 bg-white/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4 sm:px-6">
+      <header className="relative border-b border-white/10 bg-[#070e1a]/70 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-sky-200 bg-[#e8f4fe] text-xs font-bold tracking-wider text-sky-900">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-sky-500 text-xs font-bold tracking-wider text-white shadow-lg shadow-violet-500/25">
               BR
             </div>
             <div>
-              <h1 className="text-sm font-semibold tracking-tight text-slate-900">
-                BriefReady
-              </h1>
-              <p className="text-[11px] text-slate-500">
-                Project Conversation
-              </p>
+              <h1 className="text-sm font-semibold tracking-tight text-white">BriefReady</h1>
+              <p className="text-[11px] text-slate-400">Project Conversation</p>
             </div>
           </div>
 
           {interview && !isFinished && (
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-600">
-              Step {interview.turnNumber}
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-300">
+                {formatInterviewStep(turnNumber, maxTurns)}
+              </span>
+              <div
+                className="h-1.5 w-24 overflow-hidden rounded-full bg-white/10"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={maxTurns || 0}
+                aria-valuenow={turnNumber || 0}
+                aria-label="Interview progress"
+              >
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-violet-400 to-sky-400"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </div>
           )}
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 py-10 sm:px-6">
+      <main className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 py-10 sm:px-6">
         {isLoading && (
           <section className="glass-panel p-8 text-center">
-            <div className="mx-auto mb-3 h-6 w-6 animate-spin rounded-full border-2 border-sky-600 border-t-transparent" />
-            <p className="text-sm text-slate-600">Loading your project interview...</p>
+            <div className="mx-auto mb-3 h-6 w-6 animate-spin rounded-full border-2 border-violet-400 border-t-transparent" />
+            <p className="text-sm text-slate-300">Loading your project interview...</p>
           </section>
         )}
 
         {!isLoading && loadError && (
-          <section className="glass-panel p-8 text-center space-y-4">
-            <span className="section-label text-rose-600">Interview Unavailable</span>
-            <h2 className="text-xl font-semibold text-slate-900">
+          <section
+            role="alert"
+            className="glass-panel space-y-4 p-8 text-center"
+          >
+            <span className="section-label text-rose-300">Interview Unavailable</span>
+            <h2 className="text-xl font-semibold text-white">
               {loadError.code === 'INTERVIEW_EXPIRED'
                 ? 'This Interview Link Has Expired'
                 : loadError.code === 'INTERVIEW_REVOKED'
                   ? 'This Interview Link Was Replaced'
                   : 'Unable to Open Interview'}
             </h2>
-            <p className="mx-auto max-w-md text-sm text-slate-600">
-              {loadError.message}
-            </p>
+            <p className="mx-auto max-w-md text-sm text-slate-400">{loadError.message}</p>
             {loadError.status === 0 && (
               <button
                 type="button"
                 onClick={loadInterview}
-                className="rounded-xl border border-sky-200 bg-[#e8f4fe] px-4 py-2 text-xs font-medium text-sky-900 hover:bg-sky-100"
+                className="rounded-xl border border-violet-400/40 bg-violet-500/15 px-4 py-2 text-xs font-medium text-violet-200 hover:bg-violet-500/25"
               >
                 Try Again
               </button>
@@ -130,8 +149,8 @@ export default function ClientInterviewPage({ token }) {
         )}
 
         {!isLoading && !loadError && interview && isFinished && (
-          <section className="glass-panel p-8 text-center space-y-4">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-700">
+          <section className="glass-panel space-y-4 p-8 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-400/10 text-emerald-300">
               <svg
                 className="h-6 w-6"
                 fill="none"
@@ -140,32 +159,28 @@ export default function ClientInterviewPage({ token }) {
                 stroke="currentColor"
                 aria-hidden="true"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="m4.5 12.75 6 6 9-13.5"
-                />
+                <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
               </svg>
             </div>
-            <span className="section-label text-emerald-700">Interview Complete</span>
-            <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+            <span className="section-label text-emerald-300">Interview Complete</span>
+            <h2 className="text-2xl font-semibold tracking-tight text-white">
               Thank You for Sharing Your Requirements
             </h2>
-            <p className="mx-auto max-w-lg text-sm leading-relaxed text-slate-600">
+            <p className="mx-auto max-w-lg text-sm leading-relaxed text-slate-400">
               {interview.status === 'needs_freelancer_review'
                 ? 'Thank you for sharing your thoughts. Your responses have been saved for your project lead, who will follow up on any remaining details.'
                 : 'Everything we discussed has been captured cleanly for your project lead.'}
             </p>
 
             {interview.clientSummary?.confirmedPoints?.length > 0 && (
-              <div className="mx-auto mt-4 max-w-lg rounded-xl border border-slate-200 bg-slate-50/80 p-5 text-left space-y-2.5">
-                <span className="section-label block text-[10px] text-emerald-700">
+              <div className="mx-auto mt-4 max-w-lg space-y-2.5 rounded-xl border border-white/10 bg-white/[0.03] p-5 text-left">
+                <span className="section-label block text-[10px] text-emerald-300">
                   What We Understood About Your Project
                 </span>
-                <ul className="space-y-2 text-xs leading-relaxed text-slate-700">
+                <ul className="space-y-2 text-xs leading-relaxed text-slate-300">
                   {interview.clientSummary.confirmedPoints.map((point, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
                       <span>{point}</span>
                     </li>
                   ))}
@@ -181,20 +196,21 @@ export default function ClientInterviewPage({ token }) {
         )}
 
         {!isLoading && !loadError && interview && !isFinished && interview.currentQuestion && (
-          <section className="glass-panel p-6 sm:p-8 space-y-6">
-            <div className="border-b border-slate-200/80 pb-4">
+          <section className="glass-panel space-y-6 p-6 sm:p-8">
+            <div className="border-b border-white/10 pb-4">
               <span className="section-label">{interview.projectTitle}</span>
-              <p className="mt-1 text-xs text-slate-500">
-                Explain things in your own words—we&apos;ll ask a few quick follow-ups so nothing gets missed.
+              <p className="mt-1 text-xs text-slate-400">
+                Explain things in your own words—we&apos;ll ask a few quick follow-ups so nothing
+                gets missed.
               </p>
             </div>
 
             {interview.conversationHistory?.length > 0 && (
-              <div className="space-y-3 border-b border-slate-200/80 pb-5">
+              <div className="space-y-3 border-b border-white/10 pb-5">
                 {interview.conversationHistory.map((item) => (
                   <div key={item.id} className="space-y-1.5 text-xs">
-                    <p className="text-slate-500">{item.question}</p>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 text-slate-800">
+                    <p className="text-slate-400">{item.question}</p>
+                    <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-slate-300">
                       {item.answer}
                     </div>
                   </div>
@@ -205,15 +221,16 @@ export default function ClientInterviewPage({ token }) {
             {versionConflict && (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-xs text-amber-200"
               >
                 <span>
-                  This question was updated elsewhere. Reload to see the latest question (your draft text is preserved).
+                  This question was updated elsewhere. Reload to see the latest question (your
+                  draft text is preserved).
                 </span>
                 <button
                   type="button"
                   onClick={loadInterview}
-                  className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-medium text-amber-900 hover:bg-amber-100"
+                  className="rounded-lg border border-amber-300/40 bg-white/5 px-3 py-1.5 font-medium text-amber-100 hover:bg-white/10"
                 >
                   Reload Question
                 </button>
@@ -221,10 +238,10 @@ export default function ClientInterviewPage({ token }) {
             )}
 
             <div className="space-y-3">
-              <h2 className="text-xl font-semibold leading-snug text-slate-900 sm:text-2xl">
+              <h2 className="text-xl font-semibold leading-snug text-white sm:text-2xl">
                 {interview.currentQuestion.question}
               </h2>
-              <p className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-sm leading-relaxed text-slate-600">
+              <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm leading-relaxed text-slate-300">
                 {interview.currentQuestion.plainExplanation}
               </p>
             </div>
@@ -249,17 +266,20 @@ export default function ClientInterviewPage({ token }) {
               {submitError && !versionConflict && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800"
+                  className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
                 >
                   {submitError}
                 </div>
               )}
 
-              <div className="flex justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[11px] text-slate-500">
+                  {answerDraft.length} / 1,500 characters
+                </span>
                 <button
                   type="submit"
                   disabled={!answerDraft.trim() || isSubmitting}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+                  className="btn-primary disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {isSubmitting ? (
                     <>

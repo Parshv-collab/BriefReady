@@ -1,31 +1,48 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus.js';
 
 function NavIcon({ kind }) {
   const cls = 'h-4 w-4 shrink-0';
   if (kind === 'dashboard') {
     return (
       <svg className={cls} fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"
+        />
       </svg>
     );
   }
   if (kind === 'intake') {
     return (
       <svg className={cls} fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"
+        />
       </svg>
     );
   }
   if (kind === 'workspace') {
     return (
       <svg className={cls} fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+        />
       </svg>
     );
   }
   return (
     <svg className={cls} fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+      />
     </svg>
   );
 }
@@ -41,13 +58,21 @@ export default function AppShell({
   children,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [sidebarHovered, setSidebarHovered] = useState(false);
+  const mobileMenuRef = useRef(null);
+  const mobileCloseRef = useRef(null);
+
+  useDialogFocus({
+    isOpen: mobileMenuOpen,
+    onClose: () => setMobileMenuOpen(false),
+    containerRef: mobileMenuRef,
+    initialFocusRef: mobileCloseRef,
+  });
 
   const statusDotClass =
     healthStatus === 'online'
-      ? 'bg-emerald-500'
+      ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]'
       : healthStatus === 'offline'
-        ? 'bg-rose-500'
+        ? 'bg-rose-400'
         : 'bg-slate-400 animate-pulse';
 
   const statusLabel =
@@ -61,6 +86,7 @@ export default function AppShell({
     {
       key: 'dashboard',
       label: 'Dashboard',
+      section: 'Analytics',
       active: activeView === 'dashboard',
       onClick: () => {
         setMobileMenuOpen(false);
@@ -70,6 +96,7 @@ export default function AppShell({
     {
       key: 'intake',
       label: 'New Request',
+      section: 'Analytics',
       active: activeView === 'intake',
       onClick: () => {
         setMobileMenuOpen(false);
@@ -81,6 +108,7 @@ export default function AppShell({
           {
             key: 'workspace',
             label: 'Active Brief',
+            section: 'Engagement',
             active: activeView === 'workspace',
             onClick: () => {
               setMobileMenuOpen(false);
@@ -92,6 +120,7 @@ export default function AppShell({
     {
       key: 'history',
       label: 'History',
+      section: 'Engagement',
       active: false,
       onClick: () => {
         setMobileMenuOpen(false);
@@ -100,126 +129,118 @@ export default function AppShell({
     },
   ];
 
-  const glassPillShadow =
-    'border border-white/85 bg-white/65 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_12px_34px_-6px_rgba(15,23,42,0.13),0_4px_12px_-2px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.05),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(148,163,184,0.12)]';
-
-  const renderSidebarContent = (expanded = true) => (
-    <div className="flex flex-col gap-2.5">
-      {/* Floating Card 1: Brand & Primary Navigation */}
-      <div
-        className={`${glassPillShadow} p-1.5 space-y-1 transition-all duration-200 ${
-          expanded ? 'rounded-[24px]' : 'rounded-[28px]'
-        }`}
-      >
-        <div
-          className={`flex h-9 items-center gap-2.5 ${
-            expanded ? 'px-2' : 'justify-center px-0'
-          }`}
-        >
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[10px] font-bold tracking-wider text-white shadow-sm">
-            BR
-          </div>
-          {expanded && (
-            <span className="truncate text-[15px] font-semibold tracking-tight text-slate-900">
-              briefready
-            </span>
-          )}
-        </div>
-
-        <nav aria-label="Workspace navigation" className="space-y-0.5">
-          {navItems.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={item.onClick}
-              title={!expanded ? item.label : undefined}
-              className={`flex h-9 w-full items-center gap-2.5 text-left text-[13px] font-medium transition-all ${
-                expanded ? 'rounded-2xl px-2.5' : 'justify-center rounded-full px-0'
-              } ${
-                item.active
-                  ? 'bg-[#e8f4fe]/90 text-sky-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
-                  : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
-              }`}
+  const renderSidebarContent = () => {
+    const sections = ['Analytics', 'Engagement'];
+    return (
+      <div className="flex h-full flex-col gap-6">
+        <div className="flex items-center gap-3 px-2">
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-indigo-500 to-sky-500 shadow-lg shadow-violet-500/30">
+            <svg
+              className="h-5 w-5 text-white"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              aria-hidden="true"
             >
-              <NavIcon kind={item.key} />
-              {expanded && <span className="truncate">{item.label}</span>}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-      {/* Floating Card 2: Workspace Status */}
-      <div
-        className={`${glassPillShadow} p-1.5 transition-all duration-200 ${
-          expanded ? 'rounded-[22px]' : 'rounded-full'
-        }`}
-      >
-        <div
-          title={!expanded ? statusLabel : undefined}
-          className={`flex h-9 items-center gap-2.5 rounded-full text-xs font-medium text-slate-700 ${
-            expanded ? 'px-2.5' : 'justify-center px-0'
-          }`}
-        >
-          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass}`} />
-          {expanded && <span className="truncate">{statusLabel}</span>}
-        </div>
-      </div>
-
-      {/* Floating Card 3: Workspace Identity */}
-      <div
-        className={`${glassPillShadow} p-1.5 transition-all duration-200 ${
-          expanded ? 'rounded-[22px]' : 'rounded-full'
-        }`}
-      >
-        <div
-          title={!expanded ? 'Freelancer Workspace' : undefined}
-          className={`flex h-9 items-center gap-2.5 rounded-full ${
-            expanded ? 'px-1.5' : 'justify-center px-0'
-          }`}
-        >
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-800/80 text-xs font-semibold text-white shadow-sm">
-            F
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M4 12h10M4 17h13" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="m16 15 4 4-4 2" />
+            </svg>
           </div>
-          {expanded && (
-            <span className="truncate text-xs font-medium text-slate-700">
-              Freelancer Workspace
-            </span>
-          )}
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold tracking-tight text-white">
+              BriefReady <span className="text-violet-300">AI</span>
+            </p>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-slate-500">
+              Requirements engine
+            </p>
+          </div>
+        </div>
+
+        <nav aria-label="Workspace navigation" className="flex-1 space-y-5">
+          {sections.map((section) => {
+            const sectionItems = navItems.filter((item) => item.section === section);
+            if (sectionItems.length === 0) return null;
+            return (
+              <div key={section} className="space-y-1">
+                <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                  {section}
+                </p>
+                {sectionItems.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={item.onClick}
+                    aria-current={item.active ? 'page' : undefined}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition ${
+                      item.active
+                        ? 'glow-active shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                        : 'text-slate-400 hover:bg-white/[0.05] hover:text-slate-100'
+                    }`}
+                  >
+                    <NavIcon kind={item.key} />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+        </nav>
+
+        <div className="space-y-3 border-t border-white/10 pt-4">
+          <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${statusDotClass}`} />
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-medium text-slate-300">{statusLabel}</p>
+              <p className="text-[10px] text-slate-500">Private workspace</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-xl px-2 py-1">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400/80 to-orange-500/80 text-xs font-semibold text-slate-950">
+              F
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-slate-200">Freelancer Workspace</p>
+              <p className="text-[10px] text-slate-500">Local session</p>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row">
-      {/* Desktop Spacer for Fixed Floating Rail */}
-      <div className="hidden lg:block lg:w-[84px] lg:shrink-0" aria-hidden="true" />
+    <div className="relative min-h-screen">
+      {/* Ambient background glow (reference direction) */}
+      <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden="true">
+        <div className="absolute -left-32 -top-40 h-[36rem] w-[36rem] rounded-full bg-violet-600/10 blur-3xl" />
+        <div className="absolute right-0 top-0 h-[30rem] w-[30rem] rounded-full bg-sky-500/10 blur-3xl" />
+        <div className="absolute bottom-0 left-1/3 h-[26rem] w-[26rem] rounded-full bg-indigo-600/10 blur-3xl" />
+      </div>
 
-      {/* Desktop Hover-Expandable Floating Side Menu */}
-      <aside
-        onMouseEnter={() => setSidebarHovered(true)}
-        onMouseLeave={() => setSidebarHovered(false)}
-        className={`hidden lg:fixed lg:left-5 lg:top-5 lg:z-30 lg:block transition-all duration-200 ease-out ${
-          sidebarHovered ? 'w-[224px]' : 'w-[48px]'
-        }`}
-      >
-        {renderSidebarContent(sidebarHovered)}
+      {/* Desktop Sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/[0.07] bg-[#060d18]/80 px-4 py-6 backdrop-blur-2xl lg:flex">
+        {renderSidebarContent()}
       </aside>
 
       {/* Mobile Top Bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/85 px-4 py-3 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#060d18]/85 px-4 py-3 backdrop-blur-xl lg:hidden">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-bold text-white">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-sky-500 text-[11px] font-bold text-white">
             BR
           </div>
-          <span className="text-sm font-semibold text-slate-900">briefready</span>
+          <span className="text-sm font-semibold text-white">
+            BriefReady <span className="text-violet-300">AI</span>
+          </span>
         </div>
 
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}
           aria-label="Open side menu"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+          aria-expanded={mobileMenuOpen}
+          className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10"
         >
           Menu
         </button>
@@ -227,31 +248,38 @@ export default function AppShell({
 
       {/* Mobile Slide-Over Side Menu */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden bg-slate-900/25 backdrop-blur-sm">
-          <aside className="relative h-full w-72 bg-[#fafafa] p-4 shadow-2xl overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex bg-slate-950/70 backdrop-blur-sm lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <aside
+            ref={mobileMenuRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Workspace navigation"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+            className="relative h-full w-72 overflow-y-auto border-r border-white/10 bg-[#060d18] p-4 shadow-2xl outline-none"
+          >
             <div className="mb-3 flex justify-end">
               <button
+                ref={mobileCloseRef}
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close side menu"
-                className="rounded-xl border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600"
+                className="rounded-xl border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300"
               >
                 Close
               </button>
             </div>
-            {renderSidebarContent(true)}
+            {renderSidebarContent()}
           </aside>
-          <div
-            className="flex-1"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
         </div>
       )}
 
       {/* Main Content */}
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:py-8 lg:pr-10">
-        <div className="mx-auto max-w-6xl">{children}</div>
+      <main className="min-w-0 px-4 py-6 sm:px-6 lg:ml-64 lg:px-8 lg:py-8">
+        <div className="mx-auto max-w-7xl">{children}</div>
       </main>
     </div>
   );

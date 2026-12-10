@@ -27,7 +27,7 @@ import {
   INTERVIEW_TURN_PROMPT,
 } from '../services/nvidiaNim.js';
 
-function formatPublicInterviewView(session, projectTitle) {
+export function formatPublicInterviewView(session, projectTitle) {
   const isFinished =
     session.status === 'completed' || session.status === 'needs_freelancer_review';
 
