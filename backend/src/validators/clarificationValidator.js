@@ -3,6 +3,7 @@ import { aiClarificationOutputSchema } from '../schemas/briefSchemas.js';
 import {
   ValidationGateError,
   stripMarkdownFences,
+  parseLooseAiJson,
 } from './analysisValidator.js';
 
 function normalizeDeliverableTitle(title) {
@@ -79,7 +80,7 @@ export function validateAndMergeClarificationResult({
   // 1. JSON Parse Gate
   let parsed;
   try {
-    parsed = JSON.parse(stripMarkdownFences(rawAiText));
+    parsed = parseLooseAiJson(rawAiText);
   } catch {
     throw new ValidationGateError(
       'AI_MALFORMED_JSON',

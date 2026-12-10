@@ -10,6 +10,7 @@ import {
 import {
   ValidationGateError,
   stripMarkdownFences,
+  parseLooseAiJson,
 } from './analysisValidator.js';
 
 const NON_DELIVERABLE_PATTERN =
@@ -108,7 +109,7 @@ export function segmentClientAnswer(answer) {
 export function validateAndBuildFirstQuestion(rawAiText) {
   let parsed;
   try {
-    parsed = JSON.parse(stripMarkdownFences(rawAiText));
+    parsed = parseLooseAiJson(rawAiText);
   } catch {
     throw new ValidationGateError(
       'AI_MALFORMED_JSON',
@@ -781,7 +782,7 @@ export function validateAndAdvanceInterviewTurn({
 }) {
   let parsed;
   try {
-    parsed = JSON.parse(stripMarkdownFences(rawAiText));
+    parsed = parseLooseAiJson(rawAiText);
   } catch {
     throw new ValidationGateError(
       'AI_MALFORMED_JSON',

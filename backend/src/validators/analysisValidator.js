@@ -46,6 +46,35 @@ export function stripMarkdownFences(rawText) {
 }
 
 /**
+ * Parses AI output that may be a JSON object, or a JSON string that itself
+ * contains the JSON text (the AI sometimes double-encodes the response).
+ * Throws when the text is not valid JSON or does not resolve to an object.
+ */
+export function parseLooseAiJson(rawText) {
+  let text = stripMarkdownFences(String(rawText));
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error('AI response was not valid JSON.');
+  }
+  let depth = 0;
+  while (typeof parsed === 'string') {
+    depth += 1;
+    if (depth > 5) throw new Error('AI response JSON nesting too deep.');
+    try {
+      parsed = JSON.parse(stripMarkdownFences(parsed));
+    } catch {
+      throw new Error('AI response was not valid JSON.');
+    }
+  }
+  if (parsed === null || typeof parsed !== 'object') {
+    throw new Error('AI response was not a JSON object.');
+  }
+  return parsed;
+}
+
+/**
  * Detects whether a targetAudience string is overly broad or underspecified.
  */
 export function isVagueTargetAudience(targetAudience) {
@@ -107,7 +136,7 @@ export function validateAndAssembleBrief({
   // 1. JSON Parse Gate
   let parsed;
   try {
-    parsed = JSON.parse(stripMarkdownFences(rawAiText));
+    parsed = parseLooseAiJson(rawAiText);
   } catch {
     throw new ValidationGateError(
       'AI_MALFORMED_JSON',

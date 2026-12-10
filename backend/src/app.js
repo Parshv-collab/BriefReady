@@ -24,7 +24,11 @@ export function createApp({
   // Allowed browser origins: the local dev origin, plus the production
   // frontend origin from FRONTEND_URL (and legacy CLIENT_ORIGIN).
   // CORS never uses a wildcard; only explicitly allowed origins are reflected.
-  const allowedOrigins = new Set(['http://localhost:5173']);
+  const allowedOrigins = new Set([
+    'http://localhost:5173',
+    // Deployed frontend origin (used when FRONTEND_URL is not configured).
+    'https://briefready-forntend.onrender.com',
+  ]);
   if (process.env.FRONTEND_URL) {
     allowedOrigins.add(process.env.FRONTEND_URL);
   }

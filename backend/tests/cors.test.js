@@ -87,13 +87,13 @@ test('OPTIONS preflight from the production origin is handled with correct CORS 
   }
 });
 
-test('The production frontend origin is blocked when FRONTEND_URL is not configured', async () => {
+test('The production frontend origin is allowed even without FRONTEND_URL configured', async () => {
   delete process.env.FRONTEND_URL;
   const srv = await startTestServer();
   try {
     const { status, headers } = await requestHealth(srv.baseUrl, { origin: PRODUCTION_ORIGIN });
     assert.equal(status, 200);
-    assert.equal(headers['access-control-allow-origin'], undefined);
+    assert.equal(headers['access-control-allow-origin'], PRODUCTION_ORIGIN);
   } finally {
     await srv.close();
   }
